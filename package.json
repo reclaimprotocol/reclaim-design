@@ -1,6 +1,6 @@
 {
   "name": "@reclaimprotocol/design",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Reclaim Protocol's semantic HTML, CSS, and web component design system.",
   "license": "MIT",
   "repository": {

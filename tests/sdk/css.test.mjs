@@ -135,7 +135,7 @@ test('card headers, selects, segments, icon-only buttons, and chips follow the c
     /\.rc-nav-link:has\(> small\) \{\s*min-block-size: var\(--rc-size-nav-item-count\)/,
     /\.rc-switcher-dropdown__trigger \{[^}]*min-block-size: var\(--rc-size-switcher\)/,
     /\.rc-switcher-dropdown__menu :is\(button, a\) \{[^}]*min-block-size: var\(--rc-size-menu-row\)/,
-    /\.rc-kpi-grid \{[^}]*margin-block-end: var\(--rc-space-3\)/,
+    /\.rc-kpi-grid \{[^}]*margin-block-end: var\(--rc-space-150\)/,
   ]) {
     assert.match(components, contract);
   }

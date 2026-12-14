@@ -67,6 +67,29 @@ export const prefixOatLayers = css =>
     return `@layer ${renamed.join(', ')}${end === '{' ? ' {' : ';'}`;
   });
 
+/** The cascade layer order every CSS entry declares first. */
+export const LAYER_ORDER =
+  '@layer oat, rc-reset, rc-tokens, rc-base, rc-components, rc-effects, rc-utilities;';
+
+/**
+ * Oat sizes some components in rem, tuned under the 12.5px root font size the
+ * package used to set. The root now keeps the reader's size, so convert Oat's
+ * rem to the same px it always rendered at. Media queries keep rem: they are
+ * measured against the browser default, not the root.
+ */
+export const oatRemToPx = css =>
+  css
+    .split('\n')
+    .map(line =>
+      /@(media|container)\b/.test(line)
+        ? line
+        : line.replace(
+            /(?<![\w.])(-?\d*\.?\d+)rem\b/g,
+            (_, value) => `${Number.parseFloat(value) * 12.5}px`,
+          ),
+    )
+    .join('\n');
+
 /**
  * Inlines `@import url(…) layer(…)` so the CSS entry is one plain file. Some
  * bundlers (Next.js's css-loader among them) turn a layered `@import` into an
@@ -86,7 +109,7 @@ export async function flattenCss(file, {inOat = false} = {}) {
       target.includes(`${join('dist', 'oat')}`);
     let inner = await flattenCss(target, {inOat: oat});
     if (oat) {
-      inner = prefixOatLayers(inner);
+      inner = oatRemToPx(prefixOatLayers(inner));
     }
     result += css.slice(last, match.index);
     result += layer ? `@layer ${layer} {\n${inner}\n}\n` : `${inner}\n`;
@@ -128,6 +151,18 @@ if (mode === 'clean') {
     entry,
     `/* @reclaimprotocol/design/css, flattened by scripts/build-design-package.mjs. */\n${await flattenCss(join(sourceRoot, 'css', 'index.css'))}`,
   );
+  // Oat on its own: flattened, with the same layer names and px sizes it has
+  // inside /css, under the oat layer.
+  await writeFile(
+    join(outputRoot, 'oat', 'index.css'),
+    `/* @reclaimprotocol/design/oat.css, flattened by scripts/build-design-package.mjs. */\n${LAYER_ORDER}\n@layer oat {\n${oatRemToPx(prefixOatLayers(await flattenCss(join(sourceRoot, 'oat', 'index.css'), {inOat: true})))}\n}\n`,
+  );
+  // Every stylesheet entry states the layer order first, so the order is the
+  // same whichever entry a bundler meets first.
+  for (const file of ['base', 'components', 'effects', 'utilities']) {
+    const path = join(outputRoot, 'css', `${file}.css`);
+    await writeFile(path, `${LAYER_ORDER}\n${await readFile(path, 'utf8')}`);
+  }
 } else if (mode !== undefined) {
   throw new Error('Expected build mode: clean or copy.');
 }

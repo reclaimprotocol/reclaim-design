@@ -4,6 +4,82 @@ Every version merged to `main` is released as `v<version>` with an installable
 tarball. While the version is 0.x, a minor bump (0.1 → 0.2) can break; each
 breaking change lists its migration.
 
+## 0.2.0
+
+Breaking. Each change has a migration note. Package components look the same as
+in 0.1.1; what changes is how the package affects the rest of the page.
+
+### The root font size is the browser's again
+
+0.1.x set `html { font-size: 12.5px }`, which shrank every `rem` in the
+application to 78% and overrode the reader's browser font setting. The root now
+keeps the browser default (usually 16px). Body text is still 12.5px, set on
+`body`, and every package size that was in rem (including Oat's) is now the same
+value in px, so components don't move.
+
+**Migration:** anything the application sizes in `rem` grows by 28%, which is
+usually what you want. To keep a size exactly, multiply it by 0.78125 or convert
+it to px at 12.5px per rem (`1rem` → `12.5px`). Tailwind's rem-based utilities
+return to their standard sizes. Don't set `html { font-size: 12.5px }` back: it
+overrides readers who chose a larger default.
+
+### Tokens live in the `rc-tokens` layer
+
+`tokens.css` used to declare `--rc-*` variables outside any layer, so it beat
+token overrides an application wrote inside its own layer. The variables now
+live in `@layer rc-tokens`, and every stylesheet entry (`tokens.css`, `css`,
+`css/*`, `oat.css`) starts by declaring the layer order, so the order no longer
+depends on which file a bundler meets first.
+
+**Migration:** none for unlayered overrides. Overrides inside your own layer now
+take effect. If you declare a layer order yourself, keep the Reclaim names in
+order and put yours after them:
+`@layer oat, rc-reset, rc-tokens, rc-base, rc-components, rc-effects, rc-utilities, app;`
+
+### `hidden` always hides
+
+`[hidden]` now wins over components that set their own `display` (it was
+possible to have a hidden `.rc-card` still showing). `hidden="until-found"` is
+left alone.
+
+**Migration:** to show an element, remove its `hidden` attribute instead of
+overriding `display` in CSS.
+
+### The theme follows the system by default
+
+`createThemeController`, `initReclaimBehaviors` and `themeInitScript` now follow
+`prefers-color-scheme` until a person picks a theme.
+
+**Migration:** pass `{followSystem: false}` (in `initReclaimBehaviors`,
+`{theme: {followSystem: false}}`) to start light as before. Pass the same option
+to `themeInitScript`.
+
+### `oat.css` is flattened
+
+`@reclaimprotocol/design/oat.css` is now one file inside `@layer oat`, with
+Oat's layers renamed `oat-base`, `oat-components` and so on, and its rem sizes
+in px, exactly as Oat appears inside `/css`.
+
+**Migration:** only if you referenced Oat's own layer names (`@layer base`) next
+to `oat.css`; refer to `oat` instead.
+
+### Deprecated
+
+- `--rc-space-1` to `--rc-space-5` still work but are deprecated aliases. Use
+  the `--rc-space-NNN` scale, where 100 is 8px:
+
+  | Old            | New              |
+  | -------------- | ---------------- |
+  | `--rc-space-1` | `--rc-space-050` |
+  | `--rc-space-2` | `--rc-space-100` |
+  | `--rc-space-3` | `--rc-space-150` |
+  | `--rc-space-4` | `--rc-space-200` |
+  | `--rc-space-5` | `--rc-space-300` |
+
+  ```sh
+  sed -i -E 's/--rc-space-1([^0-9])/--rc-space-050\1/g; s/--rc-space-2([^0-9])/--rc-space-100\1/g; s/--rc-space-3([^0-9])/--rc-space-150\1/g; s/--rc-space-4([^0-9])/--rc-space-200\1/g; s/--rc-space-5([^0-9])/--rc-space-300\1/g' $(git ls-files '*.css' '*.tsx' '*.ts')
+  ```
+
 ## 0.1.1
 
 Fixes and additions; nothing breaks.

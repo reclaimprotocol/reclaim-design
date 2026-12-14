@@ -90,7 +90,7 @@ const cssDeclarations = tokens =>
     .join('\n');
 
 const renderCss = (core, themes) =>
-  `${generatedCssNotice}:root {\n${cssDeclarations(core)}\n}\n\n:root, [data-theme="light"], .light {\n${cssDeclarations(themes.light)}\n}\n\n[data-theme="dark"], .dark, :root:has([data-theme-root][data-theme="dark"]), :root:has([data-theme-root].dark) {\n${cssDeclarations(themes.dark)}\n}\n`;
+  `${generatedCssNotice}@layer oat, rc-reset, rc-tokens, rc-base, rc-components, rc-effects, rc-utilities;\n\n@layer rc-tokens {\n:root {\n${cssDeclarations(core)}\n}\n\n:root, [data-theme="light"], .light {\n${cssDeclarations(themes.light)}\n}\n\n[data-theme="dark"], .dark, :root:has([data-theme-root][data-theme="dark"]), :root:has([data-theme-root].dark) {\n${cssDeclarations(themes.dark)}\n}\n}\n`;
 
 const renderTypeScript = (core, themes) => {
   const object = tokens =>

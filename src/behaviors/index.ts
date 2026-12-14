@@ -28,7 +28,7 @@ export type ThemeAttribute = 'data-theme' | 'class' | 'both';
 export interface ThemeControllerOptions {
   storage?: Storage | null;
   storageKey?: string;
-  /** Use the operating system theme until the person picks one. */
+  /** Use the operating system theme until the person picks one. Defaults to `true`. */
   followSystem?: boolean;
   /** Defaults to `data-theme`. Use `class` or `both` with next-themes, Tailwind's `dark:` or similar. */
   attribute?: ThemeAttribute;
@@ -179,7 +179,7 @@ const writeTheme = (
  */
 export function themeInitScript({
   storageKey = 'reclaim-theme',
-  followSystem = false,
+  followSystem = true,
   attribute = 'data-theme',
 }: Pick<
   ThemeControllerOptions,
@@ -197,7 +197,7 @@ export function createThemeController(
   {
     storage = safeStorage(),
     storageKey = 'reclaim-theme',
-    followSystem = false,
+    followSystem = true,
     attribute = 'data-theme',
   }: ThemeControllerOptions = {},
 ): ThemeController {

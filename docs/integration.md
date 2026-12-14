@@ -1,11 +1,11 @@
 # Integrate the design system
 
 Recipes for common stacks. Every recipe installs the same package and renders
-the same documented markup; only the wiring differs. Replace `0.1.1` with the
+the same documented markup; only the wiring differs. Replace `0.2.0` with the
 version you pin.
 
 ```sh
-npm install https://github.com/reclaimprotocol/reclaim-design/releases/download/v0.1.1/reclaimprotocol-design-0.1.1.tgz
+npm install https://github.com/reclaimprotocol/reclaim-design/releases/download/v0.2.0/reclaimprotocol-design-0.2.0.tgz
 ```
 
 ## Cascade layers
@@ -178,7 +178,7 @@ import {iconSvg} from '@reclaimprotocol/design/icons';
 export const Layout = ({children}: {children: JSX.Element}) => (
   <html lang="en">
     <head>
-      <script>{themeInitScript({followSystem: true})}</script>
+      <script>{themeInitScript()}</script>
     </head>
     <body>
       <div class="rc-app-shell" data-theme-root>
