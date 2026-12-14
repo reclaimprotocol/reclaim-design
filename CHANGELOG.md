@@ -63,6 +63,15 @@ in px, exactly as Oat appears inside `/css`.
 **Migration:** only if you referenced Oat's own layer names (`@layer base`) next
 to `oat.css`; refer to `oat` instead.
 
+### Fixed
+
+- Dialogs opened without a package trigger (a native `command="show-modal"`
+  button, a framework's `showModal()`, an htmx swap) now focus their first field
+  too, instead of the header's Close button. Remove local `toggle` handlers that
+  did this.
+- A childless `.rc-skeleton` (such as an empty `<span>`) is a block, so it takes
+  its width and height without a local `display: block`.
+
 ### Deprecated
 
 - `--rc-space-1` to `--rc-space-5` still work but are deprecated aliases. Use

@@ -442,6 +442,20 @@ export function createDialogController(root: ReclaimRoot): ReclaimController {
     true,
   );
   root.addEventListener('click', onNativeBackdropClick);
+  // Dialogs opened another way (a native `command="show-modal"` button, a
+  // framework calling `showModal()`, an htmx swap) get the same first focus.
+  // `toggle` doesn't bubble, so listen in the capture phase.
+  const onToggle = (event: Event) => {
+    const dialog = eventElement(event);
+    if (
+      (event as Event & {newState?: string}).newState === 'open' &&
+      dialog?.matches?.('dialog.rc-dialog') &&
+      event.target === dialog
+    ) {
+      focusFirst(dialog);
+    }
+  };
+  root.addEventListener('toggle', onToggle, true);
   upgrade(root);
   const observer =
     typeof MutationObserver === 'function'
@@ -470,6 +484,7 @@ export function createDialogController(root: ReclaimRoot): ReclaimController {
         true,
       );
       root.removeEventListener('click', onNativeBackdropClick);
+      root.removeEventListener('toggle', onToggle, true);
     },
   };
 }

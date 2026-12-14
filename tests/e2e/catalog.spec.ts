@@ -824,3 +824,36 @@ test('has no serious or critical automated accessibility violations', async ({
       .join('\n'),
   ).toEqual([]);
 });
+
+test('dialogs opened without a package trigger focus their first field', async ({
+  page,
+}) => {
+  // The catalog's own dialogs are React; serve the built behaviors and start
+  // the package's dialog controller the way an htmx or vanilla page would.
+  await page.route('**/__dist/**', route =>
+    route.fulfill({
+      path: route
+        .request()
+        .url()
+        .replace(/^.*\/__dist\//, 'dist/'),
+      contentType: 'text/javascript',
+    }),
+  );
+  await page.evaluate(async () => {
+    const url = '/__dist/behaviors/index.js';
+    const {createDialogController} = await import(/* @vite-ignore */ url);
+    createDialogController(document);
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<dialog class="rc-dialog" id="native-dialog" aria-labelledby="native-title">
+        <header class="rc-dialog__header">
+          <h2 id="native-title">Rename</h2>
+          <button class="rc-button" type="button" data-dialog-close>Close</button>
+        </header>
+        <div class="rc-dialog__body"><input aria-label="Name" id="native-name"></div>
+      </dialog>`,
+    );
+    document.querySelector<HTMLDialogElement>('#native-dialog')!.showModal();
+  });
+  await expect(page.locator('#native-name')).toBeFocused();
+});

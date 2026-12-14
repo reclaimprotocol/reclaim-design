@@ -3267,6 +3267,10 @@
   }
   /* A skeleton with <span> children lays them out as text lines. Without
      children it is a plain block sized by the consumer. */
+  /* A childless placeholder (often an empty <span>) is a block of its own. */
+  .rc-skeleton:empty {
+    display: block;
+  }
   .rc-skeleton:has(> span) {
     display: grid;
     gap: var(--rc-space-100);
