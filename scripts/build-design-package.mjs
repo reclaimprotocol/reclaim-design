@@ -98,7 +98,8 @@ export async function flattenCss(file, {inOat = false} = {}) {
 if (mode === 'clean') {
   await rm(outputRoot, {recursive: true, force: true});
 } else if (mode === 'copy') {
-  await mkdir(outputRoot, {recursive: true});
+  // fonts.css and fonts/files are copied side by side; make their folder first.
+  await mkdir(join(outputRoot, 'fonts'), {recursive: true});
   await Promise.all([
     cp(join(sourceRoot, 'css'), join(outputRoot, 'css'), {recursive: true}),
     cp(join(sourceRoot, 'oat'), join(outputRoot, 'oat'), {recursive: true}),
