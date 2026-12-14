@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {runInNewContext} from 'node:vm';
 import {
   filterOptionText,
   getCopyValue,
@@ -10,6 +11,7 @@ import {
 import {
   createThemeController,
   milliseconds,
+  themeInitScript,
 } from '../../dist/behaviors/index.js';
 
 test('theme helpers only accept supported themes', () => {
@@ -38,14 +40,42 @@ test('loading timing accepts the token duration syntax', () => {
   assert.equal(milliseconds('0.5s'), 500);
 });
 
-test('theme controller follows the system theme until a theme is saved', () => {
-  const target = {dataset: {}};
-  const root = {
-    querySelector: () => target,
-    querySelectorAll: () => [],
-    addEventListener() {},
-    removeEventListener() {},
+// Just enough of an element for the theme controller.
+const fakeElement = () => {
+  const attributes = new Map();
+  const classes = new Set();
+  const events = [];
+  return {
+    events,
+    dataset: new Proxy(
+      {},
+      {
+        get: (_, key) => attributes.get(`data-${String(key)}`),
+        set: (_, key, value) => {
+          attributes.set(`data-${String(key)}`, String(value));
+          return true;
+        },
+      },
+    ),
+    getAttribute: name => attributes.get(name) ?? null,
+    classList: {
+      contains: name => classes.has(name),
+      toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
+    },
+    style: {},
+    dispatchEvent: event => events.push(event),
   };
+};
+const fakeRoot = target => ({
+  querySelector: () => target,
+  querySelectorAll: () => [],
+  addEventListener() {},
+  removeEventListener() {},
+});
+
+test('theme controller follows the system theme until a theme is saved', () => {
+  const target = fakeElement();
+  const root = fakeRoot(target);
   const listeners = [];
   const query = {
     matches: true,
@@ -71,4 +101,53 @@ test('theme controller follows the system theme until a theme is saved', () => {
   } finally {
     globalThis.matchMedia = original;
   }
+});
+
+test('theme controller can write a class, sets color-scheme and announces changes', () => {
+  const target = fakeElement();
+  const controller = createThemeController(fakeRoot(target), {
+    storage: {getItem: () => null, setItem() {}},
+    attribute: 'class',
+  });
+  controller.apply('dark');
+  assert.equal(target.classList.contains('dark'), true);
+  assert.equal(target.dataset.theme, undefined);
+  assert.equal(target.style.colorScheme, 'dark');
+  assert.equal(target.events.at(-1).type, 'reclaim:themechange');
+  assert.deepEqual(target.events.at(-1).detail, {theme: 'dark'});
+  controller.apply('dark');
+  assert.equal(target.events.length, 1, 'no event when nothing changed');
+  controller.destroy();
+});
+
+test('theme controller survives storage that throws', () => {
+  const target = fakeElement();
+  const throwing = {
+    getItem() {
+      throw new Error('blocked');
+    },
+    setItem() {
+      throw new Error('blocked');
+    },
+  };
+  const controller = createThemeController(fakeRoot(target), {
+    storage: throwing,
+  });
+  assert.equal(controller.apply('dark'), 'dark');
+  controller.destroy();
+});
+
+test('the early theme script applies the saved or system theme', () => {
+  const script = themeInitScript({followSystem: true, attribute: 'both'});
+  const html = fakeElement();
+  html.setAttribute = (name, value) => (html.dataset.theme = value);
+  runInNewContext(script, {
+    document: {currentScript: null, documentElement: html},
+    localStorage: {getItem: () => null},
+    matchMedia: () => ({matches: true}),
+  });
+  assert.equal(html.dataset.theme, 'dark');
+  assert.equal(html.classList.contains('dark'), true);
+  assert.equal(html.style.colorScheme, 'dark');
+  assert.match(themeInitScript(), /"reclaim-theme"/);
 });

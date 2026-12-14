@@ -14,7 +14,9 @@ test('one public package exposes isolated web entry points', () => {
     './brand',
     './tokens',
     './tokens.css',
+    './fonts.css',
     './css',
+    './tailwind.css',
   ]) {
     assert.ok(manifest.exports[subpath], `Missing export ${subpath}`);
   }
@@ -52,6 +54,47 @@ test('framework runtimes stay outside the SDK and CSS is side-effectful', () => 
   assert.equal(manifest.exports['./react'], undefined);
   assert.equal(manifest.exports['./charts'], undefined);
   assert.equal(manifest.exports['./image-editor'], undefined);
+});
+
+test('releases install over HTTPS from a pinned version', () => {
+  assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
+  assert.equal(
+    manifest.repository.url,
+    'git+https://github.com/reclaimprotocol/reclaim-design.git',
+  );
+});
+
+test('the CSS entry is one flat file that every bundler reads the same way', async () => {
+  const css = await readFile('dist/css/index.css', 'utf8');
+  assert.doesNotMatch(css, /@import/);
+  assert.match(
+    css,
+    /@layer oat, rc-reset, rc-tokens, rc-base, rc-components, rc-effects, rc-utilities;/,
+  );
+  // Tailwind's PostCSS plugin rejects any `@layer base|components|utilities`.
+  assert.doesNotMatch(css, /@layer (base|components|utilities)\b/);
+  assert.match(css, /@layer oat-base/);
+});
+
+test('fonts ship with their licence and GnuMICR never ships', async () => {
+  const fonts = await readdir('dist/fonts/files');
+  assert.equal(fonts.filter(file => file.endsWith('.woff2')).length, 8);
+  assert.ok(fonts.includes('OFL-sans.txt') && fonts.includes('OFL-mono.txt'));
+  const assets = await readdir('dist/tokens/assets');
+  assert.equal(
+    assets.some(file => file.startsWith('GnuMICR')),
+    false,
+  );
+});
+
+test('the Tailwind theme maps tokens to live variables', async () => {
+  const css = await readFile('dist/tailwind.css', 'utf8');
+  assert.match(css, /@theme inline \{/);
+  assert.match(
+    css,
+    /--color-rc-surface-panel: var\(--rc-color-surface-panel\);/,
+  );
+  assert.match(css, /--spacing-rc-200: var\(--rc-space-200\);/);
 });
 
 test('the repository root is directly installable from Git', () => {

@@ -258,6 +258,247 @@
     background: var(--rc-color-action-subtle);
     color: var(--rc-color-action-primary);
   }
+  /* Ambient atmosphere: two corner glows, slow-drifting violet blobs whose
+     radial gradients fade to transparent, and occasional four-point
+     sparkles. Decorative and CSS-only; only transform and opacity animate.
+
+     <div class="rc-ambient" aria-hidden="true">
+       <span class="rc-ambient__blob"></span> ×4
+       <i class="rc-ambient__sparkle"></i> ×12
+     </div>
+
+     Put it first inside .rc-surface or .rc-app-shell. Fewer blobs or
+     sparkles are fine; extras past four and twelve stay unpositioned. */
+  .rc-ambient {
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    position: fixed;
+    z-index: 0;
+  }
+  .rc-ambient::before,
+  .rc-ambient::after {
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--rc-color-action-primary) 12%, transparent) 0%,
+      transparent 68%
+    );
+    content: '';
+    position: absolute;
+  }
+  .rc-ambient::before {
+    block-size: 52vw;
+    inline-size: 52vw;
+    inset-block-start: -18vw;
+    inset-inline-start: -16vw;
+  }
+  .rc-ambient::after {
+    block-size: 44vw;
+    inline-size: 44vw;
+    inset-block-end: -16vw;
+    inset-inline-end: -12vw;
+  }
+  .rc-ambient__blob {
+    --_blob-size: 38vmax;
+    animation: rc-ambient-drift var(--_blob-duration, 48s) ease-in-out infinite
+      alternate;
+    animation-delay: var(--_blob-delay, 0s);
+    background: radial-gradient(
+      circle at center,
+      color-mix(
+          in srgb,
+          var(--_blob-color) calc(9% * var(--rc-ambient-strength)),
+          transparent
+        )
+        0%,
+      color-mix(
+          in srgb,
+          var(--_blob-color) calc(4% * var(--rc-ambient-strength)),
+          transparent
+        )
+        38%,
+      transparent 70%
+    );
+    block-size: var(--_blob-size);
+    border-radius: 50%;
+    inline-size: var(--_blob-size);
+    position: absolute;
+    will-change: transform;
+  }
+  .rc-ambient__blob:nth-of-type(1) {
+    --_blob-color: var(--rc-ambient-violet);
+    --_blob-duration: 52s;
+    inset-block-start: 8%;
+    inset-inline-start: 6%;
+  }
+  .rc-ambient__blob:nth-of-type(2) {
+    --_blob-color: var(--rc-color-action-primary-hover);
+    --_blob-delay: -17s;
+    --_blob-duration: 61s;
+    --_blob-size: 44vmax;
+    inset-block-start: 30%;
+    inset-inline-end: -4%;
+  }
+  .rc-ambient__blob:nth-of-type(3) {
+    --_blob-color: var(--rc-ambient-violet);
+    --_blob-delay: -31s;
+    --_blob-duration: 57s;
+    --_blob-size: 32vmax;
+    inset-block-end: -6%;
+    inset-inline-start: 22%;
+  }
+  .rc-ambient__blob:nth-of-type(4) {
+    --_blob-color: var(--rc-color-action-primary-hover);
+    --_blob-delay: -9s;
+    --_blob-duration: 67s;
+    --_blob-size: 28vmax;
+    inset-block-start: -8%;
+    inset-inline-end: 24%;
+  }
+  @keyframes rc-ambient-drift {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    33% {
+      transform: translate3d(6vw, -4vh, 0) scale(1.08);
+    }
+    66% {
+      transform: translate3d(-4vw, 5vh, 0) scale(0.94);
+    }
+    100% {
+      transform: translate3d(3vw, 2vh, 0) scale(1.04);
+    }
+  }
+  /* Each glint shows for about a tenth of its 7–16s cycle; staggered
+     durations and delays keep one or two visible, in different places. */
+  .rc-ambient__sparkle {
+    animation: rc-ambient-sparkle var(--_sparkle-duration, 12s) ease-out
+      infinite;
+    animation-delay: var(--_sparkle-delay, 0s);
+    background:
+      radial-gradient(
+        circle,
+        var(--rc-ambient-sparkle-color) 0 1.6px,
+        transparent 3.5px
+      ),
+      linear-gradient(
+        transparent 40%,
+        var(--rc-ambient-sparkle-color) 50%,
+        transparent 60%
+      ),
+      linear-gradient(
+        90deg,
+        transparent 40%,
+        var(--rc-ambient-sparkle-color) 50%,
+        transparent 60%
+      );
+    block-size: var(--_sparkle-size, 16px);
+    clip-path: polygon(
+      50% 0,
+      58% 42%,
+      100% 50%,
+      58% 58%,
+      50% 100%,
+      42% 58%,
+      0 50%,
+      42% 42%
+    );
+    filter: var(--rc-ambient-sparkle-glow);
+    inline-size: var(--_sparkle-size, 16px);
+    opacity: 0;
+    position: absolute;
+    scale: var(--rc-ambient-sparkle-scale);
+  }
+  .rc-ambient__sparkle:nth-of-type(1) {
+    --_sparkle-delay: -1s;
+    --_sparkle-duration: 7s;
+    inset: 18% auto auto 12%;
+  }
+  .rc-ambient__sparkle:nth-of-type(2) {
+    --_sparkle-delay: -4s;
+    --_sparkle-duration: 9s;
+    --_sparkle-size: 20px;
+    inset: 42% 9% auto auto;
+  }
+  .rc-ambient__sparkle:nth-of-type(3) {
+    --_sparkle-delay: -6s;
+    --_sparkle-duration: 8s;
+    inset: 71% auto auto 28%;
+  }
+  .rc-ambient__sparkle:nth-of-type(4) {
+    --_sparkle-delay: -2s;
+    --_sparkle-duration: 11s;
+    --_sparkle-size: 20px;
+    inset: 12% 31% auto auto;
+  }
+  .rc-ambient__sparkle:nth-of-type(5) {
+    --_sparkle-delay: -7s;
+    --_sparkle-duration: 10s;
+    inset: 58% auto auto 6%;
+  }
+  .rc-ambient__sparkle:nth-of-type(6) {
+    --_sparkle-delay: -9s;
+    --_sparkle-duration: 13s;
+    inset: 84% 18% auto auto;
+  }
+  .rc-ambient__sparkle:nth-of-type(7) {
+    --_sparkle-delay: -5s;
+    --_sparkle-duration: 12s;
+    --_sparkle-size: 22px;
+    inset: 33% auto auto 47%;
+  }
+  .rc-ambient__sparkle:nth-of-type(8) {
+    --_sparkle-delay: -11s;
+    --_sparkle-duration: 14s;
+    inset: 24% auto auto 68%;
+  }
+  .rc-ambient__sparkle:nth-of-type(9) {
+    --_sparkle-delay: -3s;
+    --_sparkle-duration: 15s;
+    --_sparkle-size: 20px;
+    inset: 66% 34% auto auto;
+  }
+  .rc-ambient__sparkle:nth-of-type(10) {
+    --_sparkle-delay: -13s;
+    --_sparkle-duration: 16s;
+    inset: 9% auto auto 41%;
+  }
+  .rc-ambient__sparkle:nth-of-type(11) {
+    --_sparkle-delay: -8s;
+    --_sparkle-duration: 9.5s;
+    inset: 50% auto auto 86%;
+  }
+  .rc-ambient__sparkle:nth-of-type(12) {
+    --_sparkle-delay: -10s;
+    --_sparkle-duration: 12.5s;
+    --_sparkle-size: 20px;
+    inset: 90% auto auto 52%;
+  }
+  @keyframes rc-ambient-sparkle {
+    0%,
+    80% {
+      opacity: 0;
+      transform: scale(0.2) rotate(0deg);
+    }
+    86%,
+    92% {
+      opacity: 1;
+      transform: scale(1) rotate(30deg);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.3) rotate(60deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rc-ambient__blob {
+      animation: none;
+    }
+    .rc-ambient__sparkle {
+      display: none;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

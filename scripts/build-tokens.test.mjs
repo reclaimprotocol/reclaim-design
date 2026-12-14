@@ -11,14 +11,16 @@ assert.match(
   css,
   /\[data-theme="dark"\][\s\S]*--rc-color-surface-canvas: #040A20;/,
 );
-assert.match(css, /:root:has\(\[data-theme-root\]\[data-theme="dark"\]\) \{/);
+assert.match(css, /:root:has\(\[data-theme-root\]\[data-theme="dark"\]\)[,\s]/);
+assert.match(css, /^\[data-theme="dark"\], \.dark,/m);
 assert.match(
   css,
   /--rc-component-button-primary-background: linear-gradient\(#0000EE 0%, #6666F5 100%\);/,
 );
 assert.match(css, /--rc-guilloche-count: 26;/);
 assert.match(css, /--rc-color-surface-guilloche: rgba\(120,120,150,0.026\);/);
-assert.match(css, /@font-face/);
+// GnuMICR is GPL and development-only, so the shipped tokens don't load it.
+assert.doesNotMatch(css, /@font-face/);
 assert.match(
   artifacts['types/tokens.ts'],
   /export type ThemeName = keyof typeof themes;/,

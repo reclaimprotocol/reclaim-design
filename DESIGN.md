@@ -23,6 +23,8 @@ Use only exports declared in the root `package.json`.
 | SVG strings                           | `@reclaimprotocol/design/icons`                                        |
 | Approved Reclaim identity assets      | `@reclaimprotocol/design/brand`                                        |
 | Typed token values                    | `@reclaimprotocol/design/tokens`                                       |
+| Self-hosted IBM Plex                  | `@reclaimprotocol/design/fonts.css`                                    |
+| Tailwind CSS v4 utilities for tokens  | `@reclaimprotocol/design/tailwind.css`                                 |
 | Optional Oat browser runtime          | `@reclaimprotocol/design/oat`                                          |
 
 Never import private files from `src` or `dist`. The export map is the stable
@@ -30,10 +32,10 @@ package boundary and provides JavaScript, declarations, styles, and assets.
 
 ## Install and load the package
 
-Install the design package:
+Install a released version over HTTPS (see `CHANGELOG.md` for versions):
 
 ```sh
-npm install @reclaimprotocol/design
+npm install https://github.com/reclaimprotocol/reclaim-design/releases/download/v0.1.1/reclaimprotocol-design-0.1.1.tgz
 ```
 
 Load tokens before component CSS in the application entry point:
@@ -45,7 +47,10 @@ import '@reclaimprotocol/design/css';
 
 Place application overrides after these imports. Prefer semantic custom
 properties such as `--rc-color-text-primary` and component properties such as
-`--rc-component-card-padding`.
+`--rc-component-card-padding`. Never set a private `--_*` property. The `rc-`
+prefix belongs to this package: name application classes and properties with
+your own prefix. `docs/integration.md` has recipes for Vite, Next.js, Tailwind
+CSS, HTMX and KitaJS, Vue and plain HTML.
 
 ## Integrate semantic HTML
 
@@ -132,19 +137,19 @@ and state. Every component works without JavaScript.
 
 ### Shell and page
 
-| Pattern     | Markup                                                                                                                                                                                                                                                                                 |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shell       | `.rc-app-shell` holds `aside.rc-sidebar.rc-navigation-pane`, `main.rc-app-shell__main`, and optional `nav.rc-bottom-tabs`. The main element holds `header.rc-app-bar` and `.rc-app-shell__content`, which scrolls. The shell is `100dvb` tall.                                         |
-| Mobile menu | Add `popover` and an `id` to the sidebar. Give the last tab a `popovertarget` for that id. At 900px and below the sidebar becomes a bottom sheet with a scrim, Escape, and outside-press dismissal. Without `popover`, the sidebar hides at 900px.                                     |
-| Brand       | `.rc-navigation-pane__brand` holds an `img` mark and `<span class="rc-wordmark" role="img" aria-label="Reclaim">`. The wordmark follows `color` in both themes.                                                                                                                        |
-| Navigation  | `.rc-navigation-group` holds `h2` and links. `.rc-nav-link` holds an optional `svg`, a `span`, and an optional `small` count. Set `aria-current="page"` on the active link. A row with a `small` count is 36px tall; others are 34px. The active state has no side bar.                |
-| Footer      | `.rc-navigation-pane__footer` holds buttons. Use `.rc-button[data-size="lg"][data-width="full"]`; put a `.rc-button__trailing` icon last.                                                                                                                                              |
-| App bar     | `.rc-app-bar` holds `.rc-app-bar__breadcrumbs > ol.rc-breadcrumbs` and `.rc-app-bar__actions`. The current crumb is accent colored.                                                                                                                                                    |
-| Page        | `section.rc-page`, optionally `data-width="xs"` (860px), `sm` (900), `md` (940), `lg` (1000), or `xl` (1080). Padding is 28/32/48 and 20/16 at 900px and below.                                                                                                                        |
-| Page header | `.rc-page-header` holds a first `div` with `.rc-eyebrow`, `h1`, optional `.rc-page-header__meta` (put `.rc-kind-tag` and text here), and `p`; then optional `.rc-page-header__actions`. Use `span.rc-eyebrow` or `p.rc-eyebrow`; the lede rule skips `.rc-eyebrow`.                    |
-| Breadcrumbs | `ol.rc-breadcrumbs`; links are accent colored. As the first child of `.rc-page` it gets bottom spacing.                                                                                                                                                                                |
-| Filter bar  | `.rc-filter-toolbar` holds one or more `.rc-filter-toolbar__controls` rows. A row holds `.rc-label`, controls, `.rc-filter-toolbar__results`, and `.rc-filter-toolbar__actions`. Wrap a label and its control in `.rc-filter-toolbar__field` to keep them together when the row wraps. |
-| Layout      | `.rc-grid` (set `--rc-grid-min`, `data-align="start"`), `.rc-kpi-grid`, `.rc-plan-grid`, `.rc-split` (main plus 300px aside), `.rc-stack[data-gap="sm"]`. A stack is one column that never grows past its container, so a wide table scrolls inside its own wrapper.                   |
+| Pattern     | Markup                                                                                                                                                                                                                                                                                                                 |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shell       | `.rc-app-shell` holds `aside.rc-sidebar.rc-navigation-pane`, `main.rc-app-shell__main`, and optional `nav.rc-bottom-tabs`. The main element holds `header.rc-app-bar` and `.rc-app-shell__content`, which scrolls. The shell is `100dvb` tall.                                                                         |
+| Mobile menu | Add `popover` and an `id` to the sidebar. Give the last tab a `popovertarget` for that id. At 900px and below the sidebar becomes a bottom sheet with a scrim, Escape, and outside-press dismissal. Without `popover`, the sidebar hides at 900px.                                                                     |
+| Brand       | `.rc-navigation-pane__brand` holds an `img` mark and `<span class="rc-wordmark" role="img" aria-label="Reclaim">`. The wordmark follows `color` in both themes.                                                                                                                                                        |
+| Navigation  | `.rc-navigation-group` holds `h2` and links. `.rc-nav-link` holds an optional `svg`, a `span`, and an optional `small` count. Set `aria-current="page"` on the active link. A row with a `small` count is 36px tall; others are 34px. The active state has no side bar.                                                |
+| Footer      | `.rc-navigation-pane__footer` holds buttons. Use `.rc-button[data-size="lg"][data-width="full"]`; put a `.rc-button__trailing` icon last.                                                                                                                                                                              |
+| App bar     | `.rc-app-bar` holds `.rc-app-bar__breadcrumbs > ol.rc-breadcrumbs` and `.rc-app-bar__actions`. The current crumb is accent colored.                                                                                                                                                                                    |
+| Page        | `section.rc-page`, optionally `data-width="xs"` (860px), `sm` (900), `md` (940), `lg` (1000), or `xl` (1080). Padding is 28/32/48 and 20/16 at 900px and below.                                                                                                                                                        |
+| Page header | `.rc-page-header` holds a first `div` with `.rc-eyebrow`, `h1`, optional `.rc-page-header__meta` (put `.rc-kind-tag` and text here), and `p`; then optional `.rc-page-header__actions`. Use `span.rc-eyebrow` or `p.rc-eyebrow`; the lede rule skips `.rc-eyebrow`.                                                    |
+| Breadcrumbs | `ol.rc-breadcrumbs`; links are accent colored. As the first child of `.rc-page` it gets bottom spacing.                                                                                                                                                                                                                |
+| Filter bar  | `.rc-filter-toolbar` holds one or more `.rc-filter-toolbar__controls` rows. A row holds `.rc-label`, controls, `.rc-filter-toolbar__results`, and `.rc-filter-toolbar__actions`. Wrap a label and its control in `.rc-filter-toolbar__field` to keep them together when the row wraps.                                 |
+| Layout      | `.rc-grid` (set `--rc-grid-min`, or `data-min="sm\|md\|lg"` for 224, 340 or 416px; `data-align="start"`), `.rc-kpi-grid`, `.rc-plan-grid`, `.rc-split` (main plus 300px aside), `.rc-stack[data-gap="sm"]`. A stack is one column that never grows past its container, so a wide table scrolls inside its own wrapper. |
 
 ### Controls
 
@@ -162,7 +167,7 @@ and state. Every component works without JavaScript.
 | Menu rows   | Dropdown, switcher, profile, combobox, and searchable rows share one style. Put a trailing `small` for meta. Use `.rc-dropdown__label`, `.rc-dropdown__help`, and `hr` for structure.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Switcher    | Current row has `aria-selected="true"`; others show an outlined mark. `.rc-switcher-dropdown__action` is the create row. The trigger is 42px tall, the brand row is 60px, and menu rows are 36px.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Choice row  | `label.rc-choice-row` holds `input`, `.rc-choice-row__box` or `.rc-choice-row__code`, `.rc-choice-row__content`, and `.rc-choice-row__trailing`. `data-variant="add"` is dashed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Dialog      | `dialog.rc-dialog[data-size="sm\|md"]` (420, 520; default 560px) holds `.rc-dialog__header`, `.rc-dialog__body`, `.rc-dialog__footer`. Headers are start aligned; footers are right aligned. Put actions in `.rc-dialog__footer` (padding 14/20, top border, 32px buttons). A `<form method="dialog">` can wrap the header, body, and footer. For a form inside the body, give the footer submit `form="form-id"`.                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Dialog      | `dialog.rc-dialog[data-size="sm\|md\|xl\|full"]` (420, 520, 1080px, or the whole viewport; default 560px; or set `--rc-dialog-inline-size`) holds `.rc-dialog__header`, `.rc-dialog__body`, `.rc-dialog__footer`. Headers are start aligned; footers are right aligned. Put actions in `.rc-dialog__footer` (padding 14/20, top border, 32px buttons). A `<form method="dialog">` can wrap the header, body, and footer. For a form inside the body, give the footer submit `form="form-id"`.                                                                                                                                                                                                                                                                                                                           |
 
 ### Data display
 
@@ -174,7 +179,8 @@ and state. Every component works without JavaScript.
 | KPI         | `.rc-kpi` holds `.rc-kpi__label`, `.rc-kpi__value`, `.rc-kpi__delta`; place in `.rc-kpi-grid`, which adds 12px below itself so the next row sits 24px away.                                                                                                                                                                                                                                                                                                                                                           |
 | Key-value   | `dl.rc-metadata-list > div > dt + dd`. Set `--rc-metadata-key-width` for the key column.                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Code        | `.rc-code-block` holds an optional `.rc-label`, `pre.rc-code` (wraps), and a copy button below.                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Progress    | `.rc-progress-wrap` holds a label `span` (with a trailing value `span`), `.rc-progress[data-tone="warning\|danger"]`, and `small`. Ring: `.rc-circular-progress` with a `span` holding the figure and `small`.                                                                                                                                                                                                                                                                                                        |
+| Progress    | `.rc-progress-wrap` holds a label `span` (with a trailing value `span`), `.rc-progress[data-tone="warning\|danger"]`, and `small`. Ring: `.rc-circular-progress` with a `span` holding the figure and `small`; set `--rc-progress-percent` (0 to 100) on it.                                                                                                                                                                                                                                                          |
+| Alert       | `.rc-alert[role="alert"]` holds `.rc-alert__title` and `.rc-alert__body`. Add `data-variant="error\|danger\|warning\|success"` for a tone; with no variant it is neutral.                                                                                                                                                                                                                                                                                                                                             |
 | Pool        | `.rc-pool` holds `.rc-pool__header`, `.rc-pool__figure`, a progress bar, and `.rc-pool__note`.                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Plan        | `.rc-plan[data-current]` holds `.rc-plan__badge`, `.rc-plan__name`, `.rc-plan__price` (`strong`, `small`), `.rc-plan__tagline`, `.rc-plan__features` (`li` with an `svg`), `.rc-plan__cta`. `data-current` marks the plan in use and `data-featured` marks the promoted plan; both use the accent border. `.rc-plan__badge` aligns to the start.                                                                                                                                                                      |
 | Chart frame | `.rc-chart-frame` holds `.rc-chart-frame__header` and `.rc-chart-frame__body[data-kind="area\|funnel"]`. The header title is a 40px row, followed by an 18px gap. The app draws the chart.                                                                                                                                                                                                                                                                                                                            |
@@ -251,8 +257,9 @@ inside a `.toast-container` region.
 
 | Pattern      | Markup                                                                                                                                                                                                                                                                                                 |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Surface      | `.rc-surface` stacks its children above `[data-reclaim-guilloche]`, like the app shell.                                                                                                                                                                                                                |
+| Surface      | `.rc-surface` stacks its children above `[data-reclaim-guilloche]`, like the app shell. Add a `div.rc-ambient[aria-hidden]` first for corner glows, up to four `span.rc-ambient__blob` and up to twelve `i.rc-ambient__sparkle`.                                                                       |
 | Site app bar | `header.rc-app-bar[data-sticky]` holds `a.rc-app-bar__brand` (an `img` and `.rc-wordmark`), `nav.rc-app-bar__nav` with `.rc-nav-link` items, and `.rc-app-bar__actions`. At 640px and below the wordmark and `[data-hide-compact]` actions hide and the nav scrolls. Give the brand link `aria-label`. |
+| Prose        | `.rc-prose` on the element that wraps rendered Markdown or CMS HTML: 16/28px text, mono headings, lists, quotes, code, tables and images, at most 72ch wide (`data-width="full"` lifts it).                                                                                                            |
 | Notice       | `.rc-notice` holds one `.rc-card` with `.rc-eyebrow`, `h1`, `p`, optional `ul`, and `.rc-notice__actions`. It's centered and 480px wide. `data-width="full"` buttons stretch.                                                                                                                          |
 | Flow header  | `.rc-flow-shell__header` holds `img.rc-flow-shell__mark`, `.rc-flow-shell__title` (caps), `span.rc-flow-shell__subject` (ellipsized), and a trailing `.rc-button` that sits at the end. A plain `span` still sits at the end.                                                                          |
 
@@ -345,9 +352,11 @@ ornament are disabled.
 
 ## Handle browser-only entry points
 
-Import `/elements`, `/behaviors`, and `/oat` from client code. Tokens and
-DOM-free helpers have dedicated entry points that keep runtime boundaries
-explicit.
+Every entry point imports on a server except `/oat`, which is vendored Oat and
+touches the DOM at import. Start behaviors with `initReclaimBehaviors()` and
+register elements with `defineReclaimElements()` from client code; both need a
+DOM to act. `initReclaimBehaviors` is idempotent per root, and content swapped
+in later (HTMX, client routers) is enhanced without another call.
 
 For Vite applications, include the asset declarations:
 

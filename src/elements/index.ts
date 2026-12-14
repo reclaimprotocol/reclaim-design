@@ -1,3 +1,4 @@
+import {ElementBase} from './base.js';
 import {ReclaimImageEditor} from './image-editor.js';
 import {ReclaimLocalAssetField} from './local-asset-field.js';
 import {ReclaimPeriodPicker} from './period-picker.js';
@@ -32,7 +33,7 @@ declare global {
  * Custom elements are intentionally limited to composites that need a small
  * state machine. Basic controls stay native HTML plus @reclaimprotocol/design/css.
  */
-export class ReclaimCombobox extends HTMLElement {
+export class ReclaimCombobox extends ElementBase {
   #abort: AbortController | null = null;
 
   connectedCallback() {
@@ -148,9 +149,13 @@ export class ReclaimCombobox extends HTMLElement {
   }
 }
 
+/** Registers the Reclaim custom elements. Safe to call more than once, and a no-op on a server. */
 export function defineReclaimElements(
-  registry: CustomElementRegistry = customElements,
+  registry: CustomElementRegistry | undefined = globalThis.customElements,
 ): void {
+  if (!registry) {
+    return;
+  }
   if (!registry.get('rc-combobox')) {
     registry.define('rc-combobox', ReclaimCombobox);
   }

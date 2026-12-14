@@ -23,6 +23,15 @@
       minmax(min(100%, var(--rc-grid-min, var(--rc-layout-card-min))), 1fr)
     );
   }
+  .rc-grid[data-min='sm'] {
+    --rc-grid-min: var(--rc-layout-grid-min-sm);
+  }
+  .rc-grid[data-min='md'] {
+    --rc-grid-min: var(--rc-layout-grid-min-md);
+  }
+  .rc-grid[data-min='lg'] {
+    --rc-grid-min: var(--rc-layout-grid-min-lg);
+  }
   .rc-grid[data-align='start'] {
     align-items: start;
   }
@@ -1331,7 +1340,7 @@
     border-color: var(--rc-color-action-primary);
   }
   .rc-stepper button {
-    align-items: start;
+    align-items: flex-start;
     background: transparent;
     border: 0;
     box-sizing: border-box;
@@ -1369,6 +1378,12 @@
   }
   @keyframes rc-pulse {
     to {
+      opacity: var(--rc-opacity-skeleton);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rc-skeleton {
+      animation: none;
       opacity: var(--rc-opacity-skeleton);
     }
   }
@@ -1464,7 +1479,10 @@
     border-radius: var(--rc-radius-container);
     color: var(--rc-color-text-primary);
     inline-size: min(
-      var(--_dialog-inline-size, var(--rc-dialog-max-inline-size)),
+      var(
+        --rc-dialog-inline-size,
+        var(--_dialog-inline-size, var(--rc-dialog-max-inline-size))
+      ),
       calc(100% - var(--_dialog-gutter))
     );
     max-block-size: min(80dvb, calc(100dvb - var(--_dialog-gutter)));
@@ -1477,6 +1495,17 @@
   }
   .rc-dialog[data-size='md'] {
     --_dialog-inline-size: var(--rc-dialog-size-md);
+  }
+  .rc-dialog[data-size='xl'] {
+    --_dialog-inline-size: var(--rc-dialog-size-xl);
+  }
+  .rc-dialog[data-size='full'] {
+    --_dialog-gutter: 0px;
+    block-size: 100dvb;
+    border-radius: 0;
+    inline-size: 100vw;
+    max-block-size: 100dvb;
+    max-inline-size: 100vw;
   }
   .rc-selection-dialog {
     --_dialog-inline-size: var(--rc-dialog-size-wide);
@@ -1502,7 +1531,7 @@
     margin: 0;
   }
   .rc-dialog__header {
-    align-items: start;
+    align-items: flex-start;
     border-block-end: var(--rc-border-width-default) solid
       var(--rc-color-border-default);
     display: flex;
@@ -1796,10 +1825,10 @@
     grid-template-columns: var(--rc-layout-sidebar-width) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     min-block-size: 0;
-    overflow: hidden;
+    overflow: clip;
   }
-  .rc-app-shell > :not([data-reclaim-guilloche]),
-  .rc-surface > :not([data-reclaim-guilloche]) {
+  .rc-app-shell > :not([data-reclaim-guilloche], .rc-ambient),
+  .rc-surface > :not([data-reclaim-guilloche], .rc-ambient) {
     position: relative;
     z-index: 1;
   }
@@ -1951,7 +1980,7 @@
     max-inline-size: var(--rc-layout-page-width-xl);
   }
   .rc-page-header {
-    align-items: start;
+    align-items: flex-start;
     display: flex;
     flex-wrap: wrap;
     gap: var(--rc-space-4);
@@ -2254,7 +2283,8 @@
         var(--rc-color-border-strong);
       bottom: 0;
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
       inset-inline: 0;
       padding-block-end: env(safe-area-inset-bottom);
       position: fixed;
@@ -2776,6 +2806,7 @@
   }
   .rc-choice-row {
     align-items: center;
+    position: relative;
     background: var(--rc-color-surface-panel);
     border: var(--rc-border-width-default) solid var(--rc-color-border-strong);
     border-radius: var(--rc-radius-control);
@@ -3054,7 +3085,9 @@
   .rc-circular-progress__value {
     stroke: var(--rc-color-action-primary);
     stroke-dasharray: 100;
-    stroke-dashoffset: calc(100 - var(--_progress-value-number));
+    stroke-dashoffset: calc(
+      100 - var(--rc-progress-percent, var(--_progress-value-number, 0))
+    );
     transition: stroke-dashoffset var(--rc-duration-enter)
       var(--rc-easing-standard);
   }
@@ -3232,7 +3265,9 @@
     block-size: auto;
     --rc-chart-label-width: var(--rc-chart-funnel-label-width);
   }
-  .rc-skeleton {
+  /* A skeleton with <span> children lays them out as text lines. Without
+     children it is a plain block sized by the consumer. */
+  .rc-skeleton:has(> span) {
     display: grid;
     gap: var(--rc-space-2);
     min-block-size: var(--rc-space-3);
@@ -4131,5 +4166,134 @@
     .rc-searchable-dropdown__trigger {
       min-inline-size: var(--rc-size-touch-target-min);
     }
+  }
+
+  /* Long-form reading text: articles, docs and changelogs rendered from
+     Markdown or a CMS. Put it on the element that wraps the generated HTML. */
+  .rc-prose {
+    color: var(--rc-color-text-secondary);
+    font-family: var(--rc-font-family-sans);
+    font-size: var(--rc-prose-font-size);
+    line-height: var(--rc-prose-line-height);
+    max-inline-size: var(--rc-prose-measure);
+    overflow-wrap: break-word;
+  }
+  .rc-prose[data-width='full'] {
+    max-inline-size: none;
+  }
+  .rc-prose > * {
+    margin-block: 0;
+  }
+  .rc-prose > * + * {
+    margin-block-start: var(--rc-prose-block-gap);
+  }
+  .rc-prose :is(h1, h2, h3, h4) {
+    color: var(--rc-color-text-primary);
+    font-family: var(--rc-font-family-mono);
+    font-weight: var(--rc-font-weight-medium);
+    scroll-margin-block-start: var(--rc-space-500);
+  }
+  .rc-prose > :is(h1, h2, h3, h4) {
+    margin-block-start: var(--rc-prose-heading-gap);
+  }
+  .rc-prose > :is(h1, h2, h3, h4):first-child {
+    margin-block-start: 0;
+  }
+  .rc-prose > :is(h1, h2, h3, h4) + * {
+    margin-block-start: var(--rc-space-200);
+  }
+  .rc-prose h1 {
+    font-size: var(--rc-prose-h1-size);
+    line-height: var(--rc-prose-h1-line-height);
+  }
+  .rc-prose h2 {
+    font-size: var(--rc-prose-h2-size);
+    line-height: var(--rc-prose-h2-line-height);
+  }
+  .rc-prose h3 {
+    font-size: var(--rc-prose-h3-size);
+    line-height: var(--rc-prose-h3-line-height);
+  }
+  .rc-prose h4 {
+    font-size: var(--rc-prose-font-size);
+  }
+  .rc-prose :is(strong, b) {
+    color: var(--rc-color-text-primary);
+    font-weight: var(--rc-font-weight-semibold);
+  }
+  .rc-prose a {
+    color: var(--rc-color-text-primary);
+    text-decoration: underline;
+    text-decoration-color: var(--rc-color-action-primary);
+  }
+  .rc-prose a:hover {
+    color: var(--rc-color-action-primary);
+  }
+  .rc-prose :is(ul, ol) {
+    padding-inline-start: var(--rc-space-300);
+  }
+  .rc-prose li + li {
+    margin-block-start: var(--rc-space-100);
+  }
+  .rc-prose li::marker {
+    color: var(--rc-color-text-tertiary);
+  }
+  .rc-prose blockquote {
+    border-inline-start: var(--rc-nav-active-border) solid
+      var(--rc-color-action-primary);
+    color: var(--rc-color-text-primary);
+    font-style: italic;
+    padding-inline-start: var(--rc-space-250);
+  }
+  .rc-prose :not(pre) > code {
+    background: var(--rc-color-surface-panel-subtle);
+    border: var(--rc-border-width-default) solid var(--rc-color-border-default);
+    border-radius: var(--rc-radius-control);
+    color: var(--rc-color-text-primary);
+    font-family: var(--rc-font-family-mono);
+    font-size: 0.875em;
+    padding: 0 var(--rc-space-050);
+  }
+  .rc-prose pre {
+    background: var(--rc-color-surface-code);
+    border: var(--rc-border-width-default) solid var(--rc-color-border-default);
+    border-radius: var(--rc-radius-container);
+    font-family: var(--rc-font-family-mono);
+    font-size: 0.875em;
+    line-height: 1.7;
+    overflow-x: auto;
+    padding: var(--rc-space-200);
+  }
+  .rc-prose :is(img, video, svg, iframe) {
+    block-size: auto;
+    max-inline-size: 100%;
+  }
+  .rc-prose hr {
+    border: 0;
+    border-block-start: var(--rc-border-width-default) solid
+      var(--rc-color-border-default);
+    margin-block: var(--rc-prose-heading-gap);
+  }
+  .rc-prose table {
+    border-collapse: collapse;
+    display: block;
+    font-size: 0.875em;
+    overflow-x: auto;
+  }
+  .rc-prose :is(th, td) {
+    border-block-end: var(--rc-border-width-default) solid
+      var(--rc-color-border-default);
+    padding: var(--rc-space-100) var(--rc-space-150);
+    text-align: start;
+  }
+  .rc-prose th {
+    color: var(--rc-color-text-primary);
+    font-family: var(--rc-font-family-mono);
+    font-weight: var(--rc-font-weight-medium);
+  }
+  .rc-prose figcaption {
+    color: var(--rc-color-text-tertiary);
+    font-size: var(--rc-font-size-small);
+    margin-block-start: var(--rc-space-100);
   }
 }

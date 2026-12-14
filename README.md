@@ -29,31 +29,39 @@ immutably.
 
 ## Install the package
 
-Install the package with your package manager:
+The package isn't on npm. Every version bump merged to `main` publishes a GitHub
+Release with the packed package. Install that tarball over HTTPS and pin the
+version:
 
 ```sh
-npm install @reclaimprotocol/design
+npm install https://github.com/reclaimprotocol/reclaim-design/releases/download/v0.1.1/reclaimprotocol-design-0.1.1.tgz
 ```
-
-Install a tagged Git revision directly when the repository is the package
-source:
-
-```sh
-npm install "git+https://<repository-url>.git#v1.0.0"
-```
-
-Or declare the package name explicitly:
 
 ```json
 {
   "dependencies": {
-    "@reclaimprotocol/design": "git+ssh://git@<repository-url>.git#v1.0.0"
+    "@reclaimprotocol/design": "https://github.com/reclaimprotocol/reclaim-design/releases/download/v0.1.1/reclaimprotocol-design-0.1.1.tgz"
   }
 }
 ```
 
-The root `prepare` script compiles `dist` for Git installations. Pin a tag or
-commit for deterministic dependency resolution.
+The release tarball is prebuilt: installing it needs no Git, no SSH key and no
+build step, and the lockfile records an HTTPS URL with an integrity hash.
+[CHANGELOG.md](CHANGELOG.md) lists every version and the migration for each
+breaking change.
+
+You can also install from Git at a tag or commit. npm then clones the repository
+and runs the `prepare` script, which builds `dist` with the repository's dev
+dependencies, and records the source as `git+ssh://` in the lockfile even though
+it downloads over HTTPS:
+
+```sh
+npm install github:reclaimprotocol/reclaim-design#v0.1.1
+```
+
+To work on the package and an application together, link a local checkout
+instead: `npm install ../reclaim-design`, then run `npm run build:sdk` in the
+checkout after each change.
 
 ## Load the styles
 
@@ -62,12 +70,25 @@ entry point:
 
 ```ts
 import '@reclaimprotocol/design/tokens.css';
+import '@reclaimprotocol/design/fonts.css'; // optional: self-hosted IBM Plex
 import '@reclaimprotocol/design/css';
 ```
 
-The complete CSS entry includes the pinned Oat foundation, Reclaim's token
-bridge, components, interaction effects, and utilities. Add application
-overrides after these imports.
+`/css` is one flat stylesheet: the pinned Oat foundation, Reclaim's token
+bridge, components, interaction effects, and utilities, already inlined into
+cascade layers so every bundler reads it the same way. The layer order is:
+
+```css
+@layer oat, rc-reset, rc-tokens, rc-base, rc-components, rc-effects, rc-utilities;
+```
+
+Unlayered application CSS beats every layer, so ordinary overrides just work. If
+your own CSS lives in layers, declare them after `rc-utilities` (for example
+`@layer oat, …, rc-utilities, app;`) and keep the Reclaim names in this order.
+
+`/fonts.css` self-hosts IBM Plex Sans and Mono (latin, weights 400 to 700). Skip
+it when the application already loads the fonts (next/font, Fontsource) and
+point `--rc-font-family-sans` and `--rc-font-family-mono` at them.
 
 You can import smaller style entry points when you manage the cascade yourself:
 
@@ -78,6 +99,9 @@ import '@reclaimprotocol/design/css/components';
 import '@reclaimprotocol/design/css/effects';
 import '@reclaimprotocol/design/css/utilities';
 ```
+
+[docs/integration.md](docs/integration.md) has setup recipes for Vite, Next.js,
+Tailwind CSS 3 and 4, HTMX and KitaJS, Vue, and plain HTML.
 
 ## Use semantic HTML, HTMX, or templates
 
@@ -105,15 +129,31 @@ const reclaim = initReclaimBehaviors(document);
 reclaim.destroy();
 ```
 
-Delegated event handling continues to work when HTMX or another server-driven
-framework replaces fragments.
+Behaviors delegate from the root and look up their targets when they need them,
+so markup that HTMX, a client router or a framework swaps in later is enhanced
+without another call. A replaced theme root takes the current theme, a replaced
+guilloche host gets new rings, and a server-rendered `dialog.rc-dialog[open]`
+becomes a real modal. Calling `initReclaimBehaviors` again on the same root
+returns the running behaviors.
+
+Turn off any controller you handle elsewhere:
+
+```ts
+initReclaimBehaviors(document, {theme: false, guilloche: false});
+```
 
 ## Compose framework applications
 
-React, HTMX, KitaJS, and other consumers render the same documented HTML. The
-application owns state, routing, validation policy, and product-specific
-composition; the SDK owns tokens, styling, accessibility contracts, and shared
-DOM behavior.
+The package is framework-agnostic by design: CSS, `rc-` classes, `data-`
+attributes, DOM behaviors and custom elements. React, Vue, Svelte, HTMX, KitaJS
+and plain HTML render the same documented markup. The application owns state,
+routing, validation policy, and product-specific composition; the package owns
+tokens, styling, accessibility contracts, and shared DOM behavior.
+
+Every JavaScript entry point except the Oat runtime imports safely on a server,
+so server rendering and server-side templates can share modules with the
+browser. Only calling `initReclaimBehaviors()` or `defineReclaimElements()`
+needs a DOM.
 
 For tabs, render Oat's semantic element and load its browser runtime:
 
@@ -131,6 +171,12 @@ For tabs, render Oat's semantic element and load its browser runtime:
 ```ts
 import '@reclaimprotocol/design/oat';
 ```
+
+The Oat runtime is vendored unchanged and touches the DOM when imported, so load
+it from a client entry point or a dynamic `import()`.
+
+Reserve the `rc-` prefix for this package. Give application classes and custom
+properties your own prefix, so a future package class can't collide.
 
 ## Prepare and edit local assets
 
@@ -187,16 +233,35 @@ data visualization, and integrations that can't read CSS.
 
 ## Use icons
 
-The framework-neutral icon entry returns local SVG strings:
+The icon entry works in every runtime. `iconSvg` returns an HTML string for
+templates, HTMX partials and `innerHTML`:
 
 ```ts
-import {icon} from '@reclaimprotocol/design/icons';
+import {iconSvg} from '@reclaimprotocol/design/icons';
 
-const accessibleIcon = icon('shieldCheck', 'Verified');
+iconSvg('shieldCheck', {label: 'Verified', class: 'status-icon', size: 16});
 ```
 
-Applications can place the SVG in a trusted rendering boundary or wrap the icon
-entry with their own view helper.
+`iconParts` returns the pieces for renderers that build the `<svg>` element
+themselves, such as JSX or Vue. Keep the `<svg>` a direct child of the button or
+link: component styles select `.rc-button > svg`.
+
+```tsx
+import {iconParts, type ReclaimIconName} from '@reclaimprotocol/design/icons';
+
+export function Icon({name}: {name: ReclaimIconName}) {
+  const {viewBox, body, attributes} = iconParts(name);
+  return (
+    <svg
+      {...attributes}
+      viewBox={viewBox}
+      dangerouslySetInnerHTML={{__html: body}}
+    />
+  );
+}
+```
+
+`icon(name, label)` and the `icons` map still return the raw SVG strings.
 
 ## Use Reclaim identity assets
 
@@ -216,7 +281,7 @@ canvas renderer.
 
 ## Use custom elements
 
-The custom-element entry is browser-only because it extends `HTMLElement`:
+Register the custom elements once in the browser:
 
 ```ts
 import {defineReclaimElements} from '@reclaimprotocol/design/elements';
@@ -224,8 +289,8 @@ import {defineReclaimElements} from '@reclaimprotocol/design/elements';
 defineReclaimElements();
 ```
 
-Load it in a client entry point or dynamic import, not during server rendering.
-The optional vendored Oat runtime is also browser-only:
+Importing the entry is safe on a server; `defineReclaimElements()` does nothing
+there. The optional vendored Oat runtime is browser-only:
 
 ```ts
 await import('@reclaimprotocol/design/oat');
@@ -233,16 +298,33 @@ await import('@reclaimprotocol/design/oat');
 
 ## Select a theme
 
-Set `data-theme` on the nearest theme boundary:
+Set `data-theme` on the nearest theme boundary, or mark the boundary with
+`data-theme-root` and let the theme controller manage it:
 
 ```html
-<main class="rc-surface" data-theme="dark">
-  <!-- Application content -->
+<main class="rc-surface" data-theme-root>
+  <button class="rc-button" data-theme-toggle data-icon-only type="button">
+    …
+  </button>
 </main>
 ```
 
-Use `createThemeController` from `@reclaimprotocol/design/behaviors` when the
-choice must follow the system theme or persist in local storage.
+The controller (part of `initReclaimBehaviors`, or `createThemeController`)
+remembers the choice in `localStorage` under `reclaim-theme`, can follow the
+system theme until someone picks one (`followSystem: true`), sets
+`color-scheme`, and dispatches a bubbling `reclaim:themechange` event with
+`detail.theme`. With `attribute: 'class'` or `'both'` it writes a `dark` or
+`light` class instead of, or as well as, `data-theme`, which suits next-themes
+and Tailwind's `dark:` variant; the tokens respond to either.
+
+Avoid a light flash before the bundle loads by inlining the early theme script
+in `<head>`, with the same options:
+
+```ts
+import {themeInitScript} from '@reclaimprotocol/design/behaviors';
+
+const head = `<script>${themeInitScript({followSystem: true})}</script>`;
+```
 
 ## Preserve tree shaking
 
@@ -332,21 +414,33 @@ npm run verify:full
 
 ## Public entry points
 
-| Entry point                              | Purpose                       | Runtime            |
-| ---------------------------------------- | ----------------------------- | ------------------ |
-| `@reclaimprotocol/design`                | Behaviors and icons barrel    | Browser or bundler |
-| `@reclaimprotocol/design/behaviors`      | Progressive DOM enhancement   | Browser            |
-| `@reclaimprotocol/design/behaviors/core` | DOM-free behavior helpers     | Any ESM runtime    |
-| `@reclaimprotocol/design/elements`       | Custom-element registration   | Browser only       |
-| `@reclaimprotocol/design/icons`          | SVG icon strings              | Any ESM runtime    |
-| `@reclaimprotocol/design/brand`          | Approved identity assets      | Browser or bundler |
-| `@reclaimprotocol/design/tokens`         | Typed token values            | Any ESM runtime    |
-| `@reclaimprotocol/design/tokens.css`     | Token variables and themes    | CSS bundler        |
-| `@reclaimprotocol/design/css`            | Complete component stylesheet | CSS bundler        |
-| `@reclaimprotocol/design/oat`            | Optional Oat runtime          | Browser only       |
+| Entry point                              | Purpose                                   | Runtime          |
+| ---------------------------------------- | ----------------------------------------- | ---------------- |
+| `@reclaimprotocol/design`                | Behaviors and icons barrel                | Any ESM runtime¹ |
+| `@reclaimprotocol/design/behaviors`      | Progressive DOM enhancement, theme script | Any ESM runtime¹ |
+| `@reclaimprotocol/design/behaviors/core` | DOM-free behavior helpers                 | Any ESM runtime  |
+| `@reclaimprotocol/design/elements`       | Custom elements and registration          | Any ESM runtime¹ |
+| `@reclaimprotocol/design/icons`          | SVG icons as strings or parts             | Any ESM runtime  |
+| `@reclaimprotocol/design/brand`          | Approved identity assets                  | Bundler          |
+| `@reclaimprotocol/design/tokens`         | Typed token values                        | Any ESM runtime  |
+| `@reclaimprotocol/design/tokens.css`     | Token variables and themes                | CSS bundler      |
+| `@reclaimprotocol/design/fonts.css`      | Self-hosted IBM Plex Sans and Mono        | CSS bundler      |
+| `@reclaimprotocol/design/css`            | Complete component stylesheet             | CSS bundler      |
+| `@reclaimprotocol/design/css/base`       | Base layer only                           | CSS bundler      |
+| `@reclaimprotocol/design/css/components` | Components layer only                     | CSS bundler      |
+| `@reclaimprotocol/design/css/effects`    | Effects layer only                        | CSS bundler      |
+| `@reclaimprotocol/design/css/utilities`  | Utilities layer only                      | CSS bundler      |
+| `@reclaimprotocol/design/tailwind.css`   | Tailwind CSS v4 theme for the tokens      | Tailwind v4      |
+| `@reclaimprotocol/design/oat`            | Optional Oat runtime                      | Browser only     |
+| `@reclaimprotocol/design/oat.css`        | Oat's stylesheet alone                    | CSS bundler      |
+| `@reclaimprotocol/design/assets/*`       | Brand images (`brand/identity/*.png`, …)  | Bundler          |
+
+¹ Imports anywhere; the controllers and `defineReclaimElements()` act only in a
+browser.
 
 ## Licensing
 
-Read the included `THIRD_PARTY_NOTICES.md` before publishing or redistributing
-builds that include the optional GnuMICR font assets. Oat's MIT license and
-provenance records are also included in the npm package.
+The package is MIT. IBM Plex is under the SIL Open Font License 1.1, included
+next to the font files. Oat's MIT license and provenance records are included
+too. GnuMICR is GPL and development-only, so the package never contains it; read
+`THIRD_PARTY_NOTICES.md` before using it elsewhere.

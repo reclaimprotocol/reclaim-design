@@ -1,0 +1,59 @@
+name: Release
+
+# Every merge to main that changes package.json's version publishes that
+# version: a `v<version>` tag and a GitHub Release with the packed tarball.
+# Consumers install the tarball over HTTPS; nothing is published to npm.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.version.outputs.exists == 'false'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.version.outputs.exists == 'false'
+        run: npm ci
+      - if: steps.version.outputs.exists == 'false'
+        run: npm test
+      - if: steps.version.outputs.exists == 'false'
+        id: pack
+        run: echo "file=$(npm pack --silent | tail -n 1)" >> "$GITHUB_OUTPUT"
+      - if: steps.version.outputs.exists == 'false'
+        run:
+          node scripts/release-notes.mjs "${{ steps.version.outputs.version }}"
+          > release-notes.md
+      - if: steps.version.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          FILE: ${{ steps.pack.outputs.file }}
+        run: |
+          gh release create "v$VERSION" "$FILE" \
+            --target "$GITHUB_SHA" \
+            --title "v$VERSION" \
+            --notes-file release-notes.md

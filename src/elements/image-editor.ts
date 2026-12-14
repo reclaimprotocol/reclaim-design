@@ -1,3 +1,5 @@
+import {ElementBase} from './base.js';
+
 export type ImageFit = 'contain' | 'cover';
 
 export interface EditedImageDetail {
@@ -83,7 +85,7 @@ function drawImage(
 }
 
 /** Edits an image locally with a native modal dialog and canvas. */
-export class ReclaimImageEditor extends HTMLElement {
+export class ReclaimImageEditor extends ElementBase {
   #abort: AbortController | null = null;
   #canvas: HTMLCanvasElement | null = null;
   #dialog: HTMLDialogElement | null = null;

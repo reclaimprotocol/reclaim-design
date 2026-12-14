@@ -1,12 +1,19 @@
 {
   "name": "@reclaimprotocol/design",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Reclaim Protocol's semantic HTML, CSS, and web component design system.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/reclaimprotocol/reclaim-design.git"
+  },
+  "homepage": "https://github.com/reclaimprotocol/reclaim-design#readme",
+  "bugs": {
+    "url": "https://github.com/reclaimprotocol/reclaim-design/issues"
+  },
   "type": "module",
   "sideEffects": [
     "./dist/**/*.css",
-    "./dist/elements/index.js",
     "./dist/oat/js/**/*.js"
   ],
   "main": "./dist/index.js",
@@ -44,6 +51,10 @@
       "types": "./dist/style-entry.d.ts",
       "default": "./dist/tokens/css/tokens.css"
     },
+    "./fonts.css": {
+      "types": "./dist/style-entry.d.ts",
+      "default": "./dist/fonts/fonts.css"
+    },
     "./css": {
       "types": "./dist/style-entry.d.ts",
       "default": "./dist/css/index.css"
@@ -63,6 +74,10 @@
     "./css/utilities": {
       "types": "./dist/style-entry.d.ts",
       "default": "./dist/css/utilities.css"
+    },
+    "./tailwind.css": {
+      "types": "./dist/style-entry.d.ts",
+      "default": "./dist/tailwind.css"
     },
     "./oat": "./dist/oat/js/index.js",
     "./oat.css": {
@@ -99,7 +114,8 @@
     "catalog:build": "npm run build -w @reclaim/design-catalog",
     "deploy": "npm run build && npx -y firebase-tools@latest deploy --only hosting --project reclaim-design-catalog",
     "verify": "npm run tokens:check && npm run style:check && npm test && npm run typecheck && npm run catalog:build",
-    "verify:full": "npm run verify && npm run test:e2e"
+    "verify:full": "npm run verify && npm run test:e2e",
+    "test:consumers": "node scripts/test-consumers.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

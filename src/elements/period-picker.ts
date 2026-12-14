@@ -1,3 +1,5 @@
+import {ElementBase} from './base.js';
+
 /** An inclusive pair of ISO 8601 timestamps. */
 export interface PeriodRange {
   from: string;
@@ -102,7 +104,7 @@ export function periodForHours(hours: number, now = new Date()): PeriodRange {
 }
 
 /** A framework-neutral picker for preset or custom calendar date ranges. */
-export class ReclaimPeriodPicker extends HTMLElement {
+export class ReclaimPeriodPicker extends ElementBase {
   #options: PeriodOption[] = DEFAULT_PERIOD_OPTIONS.map(option => ({
     ...option,
   }));

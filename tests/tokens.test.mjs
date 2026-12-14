@@ -23,11 +23,13 @@ test('every library-owned CSS variable reference is generated', async () => {
   const consumerOverrides = new Set([
     '--rc-anchor',
     '--rc-chart-height',
+    '--rc-dialog-inline-size',
     '--rc-flow-space',
     '--rc-grid-min',
     '--rc-metadata-key-width',
     '--rc-pointer-x',
     '--rc-pointer-y',
+    '--rc-progress-percent',
     '--rc-progress-value',
     '--rc-table-columns',
   ]);

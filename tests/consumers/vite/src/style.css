@@ -1,0 +1,5 @@
+@import 'tailwindcss';
+@import '@reclaimprotocol/design/tokens.css';
+@import '@reclaimprotocol/design/fonts.css';
+@import '@reclaimprotocol/design/css';
+@import '@reclaimprotocol/design/tailwind.css';

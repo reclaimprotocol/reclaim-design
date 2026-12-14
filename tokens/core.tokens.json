@@ -302,7 +302,21 @@
     "max-inline-size": {"$type": "dimension", "$value": "560px"},
     "size-sm": {"$type": "dimension", "$value": "420px"},
     "size-md": {"$type": "dimension", "$value": "520px"},
-    "size-wide": {"$type": "dimension", "$value": "760px"}
+    "size-wide": {"$type": "dimension", "$value": "760px"},
+    "size-xl": {"$type": "dimension", "$value": "{layout.page-width-xl}"}
+  },
+  "prose": {
+    "font-size": {"$type": "dimension", "$value": "16px"},
+    "line-height": {"$type": "dimension", "$value": "28px"},
+    "h1-size": {"$type": "dimension", "$value": "36px"},
+    "h1-line-height": {"$type": "dimension", "$value": "40px"},
+    "h2-size": {"$type": "dimension", "$value": "24px"},
+    "h2-line-height": {"$type": "dimension", "$value": "32px"},
+    "h3-size": {"$type": "dimension", "$value": "20px"},
+    "h3-line-height": {"$type": "dimension", "$value": "30px"},
+    "block-gap": {"$type": "dimension", "$value": "20px"},
+    "heading-gap": {"$type": "dimension", "$value": "40px"},
+    "measure": {"$type": "dimension", "$value": "72ch"}
   },
   "combobox": {
     "menu-max-block-size": {"$type": "dimension", "$value": "280px"}
@@ -329,6 +343,9 @@
     "topbar-height": {"$type": "dimension", "$value": "56px"},
     "mobile-tab-height": {"$type": "dimension", "$value": "56px"},
     "card-min": {"$type": "dimension", "$value": "300px"},
+    "grid-min-sm": {"$type": "dimension", "$value": "224px"},
+    "grid-min-md": {"$type": "dimension", "$value": "340px"},
+    "grid-min-lg": {"$type": "dimension", "$value": "416px"},
     "page-padding-block-start": {"$type": "dimension", "$value": "28px"},
     "page-padding-inline": {"$type": "dimension", "$value": "{space.400}"},
     "page-padding-block-end": {"$type": "dimension", "$value": "{space.500}"},
