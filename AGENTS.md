@@ -80,6 +80,27 @@ Use this source priority:
 - Read `THIRD_PARTY_NOTICES.md` before packaging GnuMICR. Treat the font files
   as development-only assets under the repository's current licensing policy.
 
+## Installing and releasing
+
+- The package isn't on npm. Consumers install a GitHub Release tarball
+  (`https://github.com/reclaimprotocol/reclaim-design/releases/download/v<version>/reclaimprotocol-design-<version>.tgz`)
+  or, for an unreleased commit,
+  `git+https://github.com/reclaimprotocol/reclaim-design.git#<full-commit-hash>`.
+  Always use HTTPS URLs, never `git@github.com:` or `git+ssh://`, and never pin
+  a branch. `README.md` documents both methods.
+- When an install example names a version, use the current `package.json`
+  version and update every example in `README.md`, `DESIGN.md` and
+  `docs/integration.md` together.
+- A change to shipped files (`src/`, `tokens/`, `assets/brand/`, the build
+  scripts, `tsconfig.json`, or any `package.json` field except
+  `devDependencies`) needs a semver `version` bump and a `## <version>` section
+  in `CHANGELOG.md`. While 0.x, a breaking change bumps the minor version.
+- Every breaking change needs a **Migration** note with the exact before and
+  after.
+- Don't create tags, GitHub Releases or tarballs by hand. Merging a version bump
+  to `main` runs `.github/workflows/release.yml`, which does all three. Follow
+  `docs/releasing.md`.
+
 ## Verification
 
 For web changes, run:

@@ -25,19 +25,17 @@ comment that explains why no token applies.
 
 ## Release a version
 
-The package is released from `main`, never published to npm.
+The package is released from `main` as a GitHub Release tarball, never published
+to npm. In short:
 
-1. In the pull request, bump `version` in `package.json` with semantic
-   versioning. While the version is 0.x, a breaking change bumps the minor
-   version (0.1.x → 0.2.0); anything else bumps the patch.
+1. Bump `version` in `package.json`. While the version is 0.x, a breaking change
+   bumps the minor version (0.1.x → 0.2.0); anything else bumps the patch.
 2. Add a `## <version>` section to the top of `CHANGELOG.md`. Give every
    breaking change a **Migration** note with the exact before and after.
-3. CI's `version` job fails a pull request that changes shipped files without
-   both.
-4. When the pull request merges, the Release workflow tags `v<version>`, packs
-   the package and attaches `reclaimprotocol-design-<version>.tgz` to a GitHub
-   Release. Consumers install that URL.
+3. Run `npm run verify:full` and `npm run test:consumers`.
+4. Merge the pull request. The Release workflow tags `v<version>` and attaches
+   `reclaimprotocol-design-<version>.tgz` to a GitHub Release.
 
-Run `npm run test:consumers` before a release that changes the CSS entry,
-exports or server-side behavior. It installs the packed tarball into small Vite,
-Next.js and Node projects and builds them.
+CI's `version` job fails a pull request that changes shipped files without the
+first two steps. [docs/releasing.md](docs/releasing.md) has the full procedure,
+including how to check a release, fix a failed one and update consumers.
