@@ -76,6 +76,40 @@ test('the CSS entry is one flat file that every bundler reads the same way', asy
   assert.match(css, /@layer oat-base/);
 });
 
+test('every stylesheet entry declares the same layer order first', async () => {
+  const order =
+    '@layer oat, rc-reset, rc-tokens, rc-base, rc-components, rc-effects, rc-utilities;';
+  for (const file of [
+    'dist/tokens/css/tokens.css',
+    'dist/css/index.css',
+    'dist/css/base.css',
+    'dist/css/components.css',
+    'dist/css/effects.css',
+    'dist/css/utilities.css',
+    'dist/oat/index.css',
+  ]) {
+    const css = await readFile(file, 'utf8');
+    const firstRule = css.replace(/\/\*[\s\S]*?\*\//g, '').trim();
+    assert.ok(firstRule.startsWith(order), `${file} must start with ${order}`);
+  }
+  const tokens = await readFile('dist/tokens/css/tokens.css', 'utf8');
+  assert.match(tokens, /@layer rc-tokens \{\n:root \{/);
+});
+
+test('the package leaves the root font size and rem units alone', async () => {
+  const css = await readFile('dist/css/index.css', 'utf8');
+  const html = css.match(/:where\(html\) \{[^}]*\}/)[0];
+  assert.doesNotMatch(html, /font-size/);
+  const outsideMedia = css
+    .split('\n')
+    .filter(line => !/@(media|container)/.test(line));
+  assert.deepEqual(
+    outsideMedia.filter(line => /\d(rem)\b/.test(line)),
+    [],
+    'sizes outside media queries are in px',
+  );
+});
+
 test('fonts ship with their licence and GnuMICR never ships', async () => {
   const fonts = await readdir('dist/fonts/files');
   assert.equal(fonts.filter(file => file.endsWith('.woff2')).length, 8);

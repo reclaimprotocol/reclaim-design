@@ -13,7 +13,7 @@
     font-feature-settings: 'tnum' 1;
   }
   .rc-flow > * + * {
-    margin-block-start: var(--rc-flow-space, var(--rc-space-4));
+    margin-block-start: var(--rc-flow-space, var(--rc-space-200));
   }
   .rc-surface-panel {
     background: var(--rc-color-surface-panel);

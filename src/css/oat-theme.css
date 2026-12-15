@@ -24,12 +24,12 @@
     --input: var(--rc-color-border-strong);
     --ring: var(--rc-color-focus-ring);
 
-    --space-1: var(--rc-space-1);
-    --space-2: var(--rc-space-2);
-    --space-3: var(--rc-space-3);
-    --space-4: var(--rc-space-4);
-    --space-5: var(--rc-space-5);
-    --space-6: var(--rc-space-5);
+    --space-1: var(--rc-space-050);
+    --space-2: var(--rc-space-100);
+    --space-3: var(--rc-space-150);
+    --space-4: var(--rc-space-200);
+    --space-5: var(--rc-space-300);
+    --space-6: var(--rc-space-300);
     --space-8: var(--rc-space-400);
     --space-10: 40px;
     --space-12: var(--rc-space-500);

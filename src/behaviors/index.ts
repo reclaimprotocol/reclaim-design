@@ -28,7 +28,7 @@ export type ThemeAttribute = 'data-theme' | 'class' | 'both';
 export interface ThemeControllerOptions {
   storage?: Storage | null;
   storageKey?: string;
-  /** Use the operating system theme until the person picks one. */
+  /** Use the operating system theme until the person picks one. Defaults to `true`. */
   followSystem?: boolean;
   /** Defaults to `data-theme`. Use `class` or `both` with next-themes, Tailwind's `dark:` or similar. */
   attribute?: ThemeAttribute;
@@ -179,7 +179,7 @@ const writeTheme = (
  */
 export function themeInitScript({
   storageKey = 'reclaim-theme',
-  followSystem = false,
+  followSystem = true,
   attribute = 'data-theme',
 }: Pick<
   ThemeControllerOptions,
@@ -197,7 +197,7 @@ export function createThemeController(
   {
     storage = safeStorage(),
     storageKey = 'reclaim-theme',
-    followSystem = false,
+    followSystem = true,
     attribute = 'data-theme',
   }: ThemeControllerOptions = {},
 ): ThemeController {
@@ -442,6 +442,20 @@ export function createDialogController(root: ReclaimRoot): ReclaimController {
     true,
   );
   root.addEventListener('click', onNativeBackdropClick);
+  // Dialogs opened another way (a native `command="show-modal"` button, a
+  // framework calling `showModal()`, an htmx swap) get the same first focus.
+  // `toggle` doesn't bubble, so listen in the capture phase.
+  const onToggle = (event: Event) => {
+    const dialog = eventElement(event);
+    if (
+      (event as Event & {newState?: string}).newState === 'open' &&
+      dialog?.matches?.('dialog.rc-dialog') &&
+      event.target === dialog
+    ) {
+      focusFirst(dialog);
+    }
+  };
+  root.addEventListener('toggle', onToggle, true);
   upgrade(root);
   const observer =
     typeof MutationObserver === 'function'
@@ -470,6 +484,7 @@ export function createDialogController(root: ReclaimRoot): ReclaimController {
         true,
       );
       root.removeEventListener('click', onNativeBackdropClick);
+      root.removeEventListener('toggle', onToggle, true);
     },
   };
 }

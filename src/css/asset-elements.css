@@ -1,7 +1,7 @@
 @layer rc-components {
   .rc-local-asset-field {
     display: grid;
-    gap: var(--rc-space-3);
+    gap: var(--rc-space-150);
   }
 
   .rc-local-asset-field[aria-busy='true'] .rc-upload-result::before {
@@ -30,8 +30,8 @@
     border: var(--rc-border-width-default) solid var(--rc-color-border-strong);
     border-radius: var(--rc-radius-container);
     color: var(--rc-color-text-primary);
-    inline-size: min(960px, calc(100vw - var(--rc-space-5) * 2));
-    max-block-size: calc(100dvh - var(--rc-space-5) * 2);
+    inline-size: min(960px, calc(100vw - var(--rc-space-300) * 2));
+    max-block-size: calc(100dvh - var(--rc-space-300) * 2);
     padding: 0;
   }
 
@@ -48,7 +48,7 @@
     grid-template-columns:
       var(--rc-size-control) minmax(0, 1fr)
       var(--rc-size-control);
-    padding: var(--rc-space-3) var(--rc-space-4);
+    padding: var(--rc-space-150) var(--rc-space-200);
   }
 
   .rc-image-editor__header h2 {
@@ -68,10 +68,10 @@
   .rc-image-editor__layout {
     align-items: start;
     display: grid;
-    gap: var(--rc-space-4);
+    gap: var(--rc-space-200);
     grid-template-columns: minmax(0, 1fr) 240px;
     overflow: auto;
-    padding: var(--rc-space-4);
+    padding: var(--rc-space-200);
   }
 
   .rc-image-editor__stage {
@@ -94,13 +94,13 @@
 
   .rc-image-editor__controls {
     display: grid;
-    gap: var(--rc-space-3);
+    gap: var(--rc-space-150);
   }
 
   .rc-image-editor__error {
     color: var(--rc-color-status-danger);
     margin: 0;
-    padding: 0 var(--rc-space-4) var(--rc-space-3);
+    padding: 0 var(--rc-space-200) var(--rc-space-150);
   }
 
   .rc-image-editor__footer {
@@ -108,16 +108,16 @@
     border-block-start: var(--rc-border-width-default) solid
       var(--rc-color-border-default);
     display: flex;
-    gap: var(--rc-space-2);
+    gap: var(--rc-space-100);
     justify-content: end;
-    padding: var(--rc-space-3) var(--rc-space-4);
+    padding: var(--rc-space-150) var(--rc-space-200);
   }
 }
 
 @media (max-width: 44rem) {
   .rc-image-editor__dialog {
-    inline-size: calc(100vw - var(--rc-space-2) * 2);
-    max-block-size: calc(100dvh - var(--rc-space-2) * 2);
+    inline-size: calc(100vw - var(--rc-space-100) * 2);
+    max-block-size: calc(100dvh - var(--rc-space-100) * 2);
   }
 
   .rc-image-editor__layout {

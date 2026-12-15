@@ -34,13 +34,13 @@ Release with the packed package. Install that tarball over HTTPS and pin the
 version:
 
 ```sh
-npm install https://github.com/reclaimprotocol/reclaim-design/releases/download/v0.1.1/reclaimprotocol-design-0.1.1.tgz
+npm install https://github.com/reclaimprotocol/reclaim-design/releases/download/v0.2.0/reclaimprotocol-design-0.2.0.tgz
 ```
 
 ```json
 {
   "dependencies": {
-    "@reclaimprotocol/design": "https://github.com/reclaimprotocol/reclaim-design/releases/download/v0.1.1/reclaimprotocol-design-0.1.1.tgz"
+    "@reclaimprotocol/design": "https://github.com/reclaimprotocol/reclaim-design/releases/download/v0.2.0/reclaimprotocol-design-0.2.0.tgz"
   }
 }
 ```
@@ -56,7 +56,7 @@ dependencies, and records the source as `git+ssh://` in the lockfile even though
 it downloads over HTTPS:
 
 ```sh
-npm install github:reclaimprotocol/reclaim-design#v0.1.1
+npm install github:reclaimprotocol/reclaim-design#v0.2.0
 ```
 
 To work on the package and an application together, link a local checkout
@@ -311,11 +311,11 @@ Set `data-theme` on the nearest theme boundary, or mark the boundary with
 
 The controller (part of `initReclaimBehaviors`, or `createThemeController`)
 remembers the choice in `localStorage` under `reclaim-theme`, can follow the
-system theme until someone picks one (`followSystem: true`), sets
-`color-scheme`, and dispatches a bubbling `reclaim:themechange` event with
-`detail.theme`. With `attribute: 'class'` or `'both'` it writes a `dark` or
-`light` class instead of, or as well as, `data-theme`, which suits next-themes
-and Tailwind's `dark:` variant; the tokens respond to either.
+system theme until someone picks one (pass `followSystem: false` to start light
+instead), sets `color-scheme`, and dispatches a bubbling `reclaim:themechange`
+event with `detail.theme`. With `attribute: 'class'` or `'both'` it writes a
+`dark` or `light` class instead of, or as well as, `data-theme`, which suits
+next-themes and Tailwind's `dark:` variant; the tokens respond to either.
 
 Avoid a light flash before the bundle loads by inlining the early theme script
 in `<head>`, with the same options:
@@ -323,7 +323,7 @@ in `<head>`, with the same options:
 ```ts
 import {themeInitScript} from '@reclaimprotocol/design/behaviors';
 
-const head = `<script>${themeInitScript({followSystem: true})}</script>`;
+const head = `<script>${themeInitScript()}</script>`;
 ```
 
 ## Preserve tree shaking

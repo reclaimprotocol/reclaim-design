@@ -35,7 +35,7 @@ package boundary and provides JavaScript, declarations, styles, and assets.
 Install a released version over HTTPS (see `CHANGELOG.md` for versions):
 
 ```sh
-npm install https://github.com/reclaimprotocol/reclaim-design/releases/download/v0.1.1/reclaimprotocol-design-0.1.1.tgz
+npm install https://github.com/reclaimprotocol/reclaim-design/releases/download/v0.2.0/reclaimprotocol-design-0.2.0.tgz
 ```
 
 Load tokens before component CSS in the application entry point:
@@ -85,8 +85,8 @@ The delegated behavior controller supports server-rendered fragments and HTMX
 swaps without component remounting.
 
 The theme behavior toggles `data-theme` on `[data-theme-root]` and saves the
-choice. Pass `{theme: {followSystem: true}}` to follow the operating system
-theme until a person picks one.
+choice. It follows the operating system theme until a person picks one; pass
+`{theme: {followSystem: false}}` to start light instead.
 
 Dark tokens also apply at the document level when `[data-theme-root]` is dark
 (`:root:has([data-theme-root][data-theme="dark"])`). Elements outside the theme

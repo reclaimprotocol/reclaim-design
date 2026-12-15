@@ -125,11 +125,31 @@
     "400": {"$type": "dimension", "$value": "32px"},
     "500": {"$type": "dimension", "$value": "48px"},
     "600": {"$type": "dimension", "$value": "64px"},
-    "1": {"$type": "dimension", "$value": "{space.050}"},
-    "2": {"$type": "dimension", "$value": "{space.100}"},
-    "3": {"$type": "dimension", "$value": "{space.150}"},
-    "4": {"$type": "dimension", "$value": "{space.200}"},
-    "5": {"$type": "dimension", "$value": "{space.300}"}
+    "1": {
+      "$type": "dimension",
+      "$value": "{space.050}",
+      "$deprecated": "Use --rc-space-050."
+    },
+    "2": {
+      "$type": "dimension",
+      "$value": "{space.100}",
+      "$deprecated": "Use --rc-space-100."
+    },
+    "3": {
+      "$type": "dimension",
+      "$value": "{space.150}",
+      "$deprecated": "Use --rc-space-150."
+    },
+    "4": {
+      "$type": "dimension",
+      "$value": "{space.200}",
+      "$deprecated": "Use --rc-space-200."
+    },
+    "5": {
+      "$type": "dimension",
+      "$value": "{space.300}",
+      "$deprecated": "Use --rc-space-300."
+    }
   },
   "radius": {
     "container": {"$type": "dimension", "$value": "2px"},

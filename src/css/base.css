@@ -5,18 +5,25 @@
     box-sizing: border-box;
   }
 
+  /* The root keeps the reader's font size, so an application's rem units
+     and browser zoom settings behave normally. Body text is set on body. */
   :where(html) {
     color: var(--rc-color-text-primary);
     background: var(--rc-color-surface-canvas);
     font-family: var(--rc-font-family-sans);
-    font-size: var(--rc-font-size-body);
-    line-height: var(--rc-font-line-height-body);
     text-rendering: optimizeLegibility;
   }
 
   :where(body) {
+    font-size: var(--rc-font-size-body);
+    line-height: var(--rc-font-line-height-body);
     margin: 0;
     min-block-size: 100dvb;
+  }
+
+  /* `hidden` always hides, even on components that set their own display. */
+  [hidden]:not([hidden='until-found']) {
+    display: none !important;
   }
   :where(button, input, select, textarea) {
     font: inherit;
@@ -36,7 +43,7 @@
   :where(a) {
     color: var(--rc-color-action-primary);
     text-decoration-thickness: var(--rc-border-width-default);
-    text-underline-offset: var(--rc-space-1);
+    text-underline-offset: var(--rc-space-050);
   }
   :where(a:hover) {
     color: var(--rc-color-action-primary-hover);
