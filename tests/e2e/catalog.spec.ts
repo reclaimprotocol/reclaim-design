@@ -113,13 +113,17 @@ test('matches the reference surface and pointer effects', async ({page}) => {
     getComputedStyle(element).getPropertyValue('--rc-pointer-y').trim(),
   ]);
   expect(pointer.every(value => value.endsWith('%'))).toBeTruthy();
-  expect(
-    await glass.evaluate(element =>
-      getComputedStyle(element)
-        .getPropertyValue('--rc-effect-glass-glow-color')
-        .trim(),
-    ),
-  ).toMatch(/(?:0?\.34)\)$/);
+  // Resolve the color rather than reading its text: a CSS minifier may write
+  // rgba(78, 78, 255, 0.34) as #4e4eff57.
+  const glowAlpha = await glass.evaluate(element => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--rc-effect-glass-glow-color)';
+    element.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return Number(color.match(/,\s*([\d.]+)\)$/)?.[1]);
+  });
+  expect(glowAlpha).toBeCloseTo(0.34, 2);
 
   await glass.dispatchEvent('pointerdown', {
     pointerType: 'touch',

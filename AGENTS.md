@@ -80,6 +80,24 @@ Use this source priority:
 - Read `THIRD_PARTY_NOTICES.md` before packaging GnuMICR. Treat the font files
   as development-only assets under the repository's current licensing policy.
 
+## Installing and releasing
+
+`README.md` ("Install the package") and `docs/releasing.md` are the procedures.
+Follow these rules when you touch either:
+
+- Write install URLs with HTTPS only: the release tarball, or
+  `git+https://github.com/reclaimprotocol/reclaim-design.git#<full-commit-hash>`.
+  Never use `git@github.com:` or `git+ssh://`, and never pin a branch.
+- Keep versioned install examples in `README.md`, `DESIGN.md` and
+  `docs/integration.md` on the current `package.json` version.
+- A change to shipped files needs a semver bump and a `CHANGELOG.md` section,
+  with a **Migration** note for every breaking change. `docs/releasing.md` lists
+  what ships.
+- Don't create tags, GitHub Releases or tarballs by hand; merging the version
+  bump to `main` does it.
+- Developing here needs Node `^20.19.0 || ^22.13.0 || >=24` (`devEngines`). The
+  shipped package keeps `engines` at `>=20`; change that only with a release.
+
 ## Verification
 
 For web changes, run:

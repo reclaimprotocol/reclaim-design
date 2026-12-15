@@ -13,6 +13,9 @@ source.
 
 - Use [`DESIGN.md`](DESIGN.md) for visual rules, component composition, and
   agent-assisted product integration.
+- Use [Install the package](#install-the-package) to add the package to an
+  application, and [`docs/releasing.md`](docs/releasing.md) to release a
+  version.
 
 ## Deploy the catalog
 
@@ -29,9 +32,21 @@ immutably.
 
 ## Install the package
 
-The package isn't on npm. Every version bump merged to `main` publishes a GitHub
-Release with the packed package. Install that tarball over HTTPS and pin the
-version:
+The package isn't on npm. Install it from GitHub in one of two ways. Both use
+HTTPS, so they work without an SSH key, and both pin an exact version.
+[CHANGELOG.md](CHANGELOG.md) lists every version and the migration for each
+breaking change.
+
+| Method                       | Use it when                                     | Build step on install            |
+| ---------------------------- | ----------------------------------------------- | -------------------------------- |
+| Release tarball (preferred)  | You want a released version                     | None, it's prebuilt              |
+| Git at a tag or commit       | You need a commit that isn't released yet       | Runs `prepare`                   |
+| Local checkout (development) | You're changing the package and an app together | Run `npm run build:sdk` yourself |
+
+### Install a release tarball
+
+Every version bump merged to `main` publishes a GitHub Release with the packed
+package, `reclaimprotocol-design-<version>.tgz`. Install its URL:
 
 ```sh
 npm install https://github.com/reclaimprotocol/reclaim-design/releases/download/v0.2.0/reclaimprotocol-design-0.2.0.tgz
@@ -45,23 +60,58 @@ npm install https://github.com/reclaimprotocol/reclaim-design/releases/download/
 }
 ```
 
-The release tarball is prebuilt: installing it needs no Git, no SSH key and no
-build step, and the lockfile records an HTTPS URL with an integrity hash.
-[CHANGELOG.md](CHANGELOG.md) lists every version and the migration for each
-breaking change.
+The tarball needs no Git and no build step, and the lockfile records the HTTPS
+URL with an integrity hash. pnpm, Yarn and Bun accept the same URL
+(`pnpm add <url>`, `yarn add <url>`, `bun add <url>`). The
+[releases page](https://github.com/reclaimprotocol/reclaim-design/releases)
+lists every tarball.
 
-You can also install from Git at a tag or commit. npm then clones the repository
-and runs the `prepare` script, which builds `dist` with the repository's dev
-dependencies, and records the source as `git+ssh://` in the lockfile even though
-it downloads over HTTPS:
+### Install from Git at a tag or commit
+
+Use the `git+https` URL with a tag or a full commit hash after `#`. A commit
+hash can't move, so prefer it over a branch name:
 
 ```sh
-npm install github:reclaimprotocol/reclaim-design#v0.2.0
+# A released tag
+npm install git+https://github.com/reclaimprotocol/reclaim-design.git#v0.2.0
+# Any commit on GitHub, such as one on an open pull request
+npm install git+https://github.com/reclaimprotocol/reclaim-design.git#<full-commit-hash>
 ```
 
-To work on the package and an application together, link a local checkout
-instead: `npm install ../reclaim-design`, then run `npm run build:sdk` in the
-checkout after each change.
+```json
+{
+  "dependencies": {
+    "@reclaimprotocol/design": "git+https://github.com/reclaimprotocol/reclaim-design.git#<full-commit-hash>"
+  }
+}
+```
+
+npm clones the repository, installs its dev dependencies and runs the `prepare`
+script, which builds `dist`. That makes the install slower than the tarball and
+needs a Node version that meets `engines`. npm downloads over HTTPS but writes
+the source as `git+ssh://git@github.com/...` in `package-lock.json`; `npm ci`
+still fetches a public repository over HTTPS, so CI needs no SSH key. Don't pin
+a branch such as `#main`: the lockfile then holds whatever commit was current
+when you installed.
+
+### Link a local checkout
+
+To work on the package and an application together, install the checkout's path:
+`npm install ../reclaim-design`. Run `npm run build:sdk` in the checkout after
+each change. Switch back to a release or commit before you merge the
+application, because the path exists only on your machine.
+
+### Upgrade to a new version
+
+1. Read the version's section in [CHANGELOG.md](CHANGELOG.md) and apply every
+   **Migration** note. While the version is 0.x, a minor bump (0.2 → 0.3) can
+   break; a patch bump can't.
+2. Change the version in the dependency URL, in both the tag and the file name
+   for a tarball, or change the commit hash.
+3. Run `npm install` and commit `package.json` and the lockfile together.
+4. Build the application and check it in light and dark themes.
+
+To make a release, see [docs/releasing.md](docs/releasing.md).
 
 ## Load the styles
 
@@ -390,6 +440,10 @@ Don't work around package CSS errors by importing private `dist` files. Report
 an unresolved public entry point as a package issue instead.
 
 ## Build the package from source
+
+Developing in this repository needs Node `^20.19.0 || ^22.13.0 || >=24`, which
+`devEngines` in `package.json` enforces for Vite 8 and ESLint 10. Applications
+that install the package need only Node 20 or later (`engines`).
 
 From the repository root, run:
 
