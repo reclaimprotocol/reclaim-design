@@ -441,6 +441,10 @@ an unresolved public entry point as a package issue instead.
 
 ## Build the package from source
 
+Developing in this repository needs Node `^20.19.0 || ^22.13.0 || >=24`, which
+`devEngines` in `package.json` enforces for Vite 8 and ESLint 10. Applications
+that install the package need only Node 20 or later (`engines`).
+
 From the repository root, run:
 
 ```sh

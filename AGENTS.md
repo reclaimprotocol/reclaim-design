@@ -82,24 +82,21 @@ Use this source priority:
 
 ## Installing and releasing
 
-- The package isn't on npm. Consumers install a GitHub Release tarball
-  (`https://github.com/reclaimprotocol/reclaim-design/releases/download/v<version>/reclaimprotocol-design-<version>.tgz`)
-  or, for an unreleased commit,
+`README.md` ("Install the package") and `docs/releasing.md` are the procedures.
+Follow these rules when you touch either:
+
+- Write install URLs with HTTPS only: the release tarball, or
   `git+https://github.com/reclaimprotocol/reclaim-design.git#<full-commit-hash>`.
-  Always use HTTPS URLs, never `git@github.com:` or `git+ssh://`, and never pin
-  a branch. `README.md` documents both methods.
-- When an install example names a version, use the current `package.json`
-  version and update every example in `README.md`, `DESIGN.md` and
-  `docs/integration.md` together.
-- A change to shipped files (`src/`, `tokens/`, `assets/brand/`, the build
-  scripts, `tsconfig.json`, or any `package.json` field except
-  `devDependencies`) needs a semver `version` bump and a `## <version>` section
-  in `CHANGELOG.md`. While 0.x, a breaking change bumps the minor version.
-- Every breaking change needs a **Migration** note with the exact before and
-  after.
-- Don't create tags, GitHub Releases or tarballs by hand. Merging a version bump
-  to `main` runs `.github/workflows/release.yml`, which does all three. Follow
-  `docs/releasing.md`.
+  Never use `git@github.com:` or `git+ssh://`, and never pin a branch.
+- Keep versioned install examples in `README.md`, `DESIGN.md` and
+  `docs/integration.md` on the current `package.json` version.
+- A change to shipped files needs a semver bump and a `CHANGELOG.md` section,
+  with a **Migration** note for every breaking change. `docs/releasing.md` lists
+  what ships.
+- Don't create tags, GitHub Releases or tarballs by hand; merging the version
+  bump to `main` does it.
+- Developing here needs Node `^20.19.0 || ^22.13.0 || >=24` (`devEngines`). The
+  shipped package keeps `engines` at `>=20`; change that only with a release.
 
 ## Verification
 

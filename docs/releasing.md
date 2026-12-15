@@ -13,7 +13,7 @@ as shipped:
 - `src/`, `tokens/` and `assets/brand/`
 - `scripts/build-design-package.mjs` and `scripts/build-tokens.mjs`
 - `tsconfig.json`
-- any `package.json` field except `devDependencies`
+- any `package.json` field except `devDependencies` and `devEngines`
 
 Documentation, tests, the catalog and dev-tool upgrades don't need a release.
 Group several of them into the next release instead of releasing each one.
@@ -99,13 +99,5 @@ https://github.com/reclaimprotocol/reclaim-design/releases/download/v<version>/r
 
 ## Update the consumers
 
-After the release exists, update each application that depends on the package:
-
-1. Change the dependency URL to the new version, in both the tag and the file
-   name.
-2. Apply the changelog's migration notes.
-3. Run `npm install`, build and test the application, and commit `package.json`
-   with the lockfile.
-
-The README's [install section](../README.md#install-the-package) describes the
-tarball and Git install methods that consumers can use.
+After the release exists, upgrade each application that depends on the package
+as the README's [upgrade steps](../README.md#upgrade-to-a-new-version) describe.

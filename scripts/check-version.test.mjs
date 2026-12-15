@@ -10,9 +10,16 @@ const pkg = fields =>
     ...fields,
   });
 
-test('a devDependencies-only package.json change needs no release', () => {
+test('a development-only package.json change needs no release', () => {
   assert.equal(
     packageJsonShips(pkg(), pkg({devDependencies: {vite: '^8.0.0'}})),
+    false,
+  );
+  assert.equal(
+    packageJsonShips(
+      pkg(),
+      pkg({devEngines: {runtime: {name: 'node', version: '>=24'}}}),
+    ),
     false,
   );
 });

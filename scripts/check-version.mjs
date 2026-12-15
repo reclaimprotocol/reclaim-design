@@ -22,7 +22,7 @@ const SHIPPED = [
  * package.json fields that never reach a consumer's install. A change limited
  * to these, such as a dev tooling upgrade, needs no release.
  */
-const UNSHIPPED_FIELDS = ['devDependencies'];
+const UNSHIPPED_FIELDS = ['devDependencies', 'devEngines'];
 
 /** Whether two package.json texts differ in a field consumers receive. */
 export function packageJsonShips(beforeText, afterText) {
