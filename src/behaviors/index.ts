@@ -1,4 +1,10 @@
-import {getCopyValue, milliseconds, nextTheme, normalizeTheme} from './core.js';
+import {
+  getCopyValue,
+  milliseconds,
+  nextTheme,
+  normalizeTheme,
+  type ThemeName,
+} from './core.js';
 
 export {milliseconds};
 export {clearToasts, showToast} from './toast.js';
@@ -17,11 +23,15 @@ export interface LoadingOperation {
 export interface LoadingController extends ReclaimController {
   begin(target: string | HTMLElement): LoadingOperation;
 }
+/** Which attribute carries the theme: `data-theme`, a `dark`/`light` class, or both. */
+export type ThemeAttribute = 'data-theme' | 'class' | 'both';
 export interface ThemeControllerOptions {
   storage?: Storage | null;
   storageKey?: string;
   /** Use the operating system theme until the person picks one. */
   followSystem?: boolean;
+  /** Defaults to `data-theme`. Use `class` or `both` with next-themes, Tailwind's `dark:` or similar. */
+  attribute?: ThemeAttribute;
 }
 export interface CopyControllerOptions {
   clipboard?: Pick<Clipboard, 'writeText'>;
@@ -43,6 +53,10 @@ const eventElement = (event: Event): HTMLElement | null => {
     ? (target.closest('svg')?.parentElement ?? null)
     : null;
 };
+
+// `instanceof Document` throws where Document isn't defined (Node, workers).
+const isDocument = (root: ReclaimRoot | null | undefined): root is Document =>
+  (root as Node | null | undefined)?.nodeType === 9;
 
 const selectorEscape = (value: string): string =>
   typeof globalThis.CSS?.escape === 'function'
@@ -101,34 +115,136 @@ function targetFrom(
   return id ? root.querySelector(`#${selectorEscape(id)}`) : null;
 }
 
+/** Reads `localStorage` without throwing in sandboxed or storage-blocked frames. */
+const safeStorage = (): Storage | null => {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+};
+const readStored = (storage: Storage | null | undefined, key: string) => {
+  try {
+    return storage?.getItem?.(key) ?? null;
+  } catch {
+    return null;
+  }
+};
+const writeStored = (
+  storage: Storage | null | undefined,
+  key: string,
+  value: string,
+) => {
+  try {
+    storage?.setItem?.(key, value);
+  } catch {
+    /* The theme still applies; it just isn't remembered. */
+  }
+};
+
+const themeOf = (element: Element | null | undefined) => {
+  if (!element) {
+    return undefined;
+  }
+  const attribute = element.getAttribute('data-theme');
+  if (attribute === 'dark' || attribute === 'light') {
+    return attribute;
+  }
+  if (element.classList.contains('dark')) {
+    return 'dark';
+  }
+  return element.classList.contains('light') ? 'light' : undefined;
+};
+
+const writeTheme = (
+  element: HTMLElement,
+  theme: ThemeName,
+  attribute: ThemeAttribute,
+) => {
+  if (attribute !== 'class') {
+    element.dataset.theme = theme;
+  }
+  if (attribute !== 'data-theme') {
+    element.classList.toggle('dark', theme === 'dark');
+    element.classList.toggle('light', theme === 'light');
+  }
+  element.style.colorScheme = theme;
+};
+
+/**
+ * Returns a small inline script that applies the saved or system theme before
+ * the first paint, so a dark page never flashes light. Put it in `<head>`, or
+ * as the first child of the `[data-theme-root]` element it should theme. Pass
+ * the same options you give the theme controller.
+ */
+export function themeInitScript({
+  storageKey = 'reclaim-theme',
+  followSystem = false,
+  attribute = 'data-theme',
+}: Pick<
+  ThemeControllerOptions,
+  'storageKey' | 'followSystem' | 'attribute'
+> = {}): string {
+  return `(function(){var k=${JSON.stringify(storageKey)},f=${followSystem ? 1 : 0},a=${JSON.stringify(attribute)},s=document.currentScript,r=(s&&s.closest&&s.closest("[data-theme-root]"))||document.documentElement,t=null;try{t=localStorage.getItem(k)}catch(e){}if(t!=="dark"&&t!=="light"){t=f?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):null}if(!t)return;if(a!=="class")r.setAttribute("data-theme",t);if(a!=="data-theme"){r.classList.toggle("dark",t==="dark");r.classList.toggle("light",t==="light")}r.style.colorScheme=t})();`;
+}
+
+/** Dispatched on the themed element, bubbling, whenever the theme changes. */
+export const THEME_CHANGE_EVENT = 'reclaim:themechange';
+export type ThemeChangeEvent = CustomEvent<{theme: ThemeName}>;
+
 export function createThemeController(
   root: ReclaimRoot,
   {
-    storage = globalThis.localStorage,
+    storage = safeStorage(),
     storageKey = 'reclaim-theme',
     followSystem = false,
+    attribute = 'data-theme',
   }: ThemeControllerOptions = {},
 ): ThemeController {
-  const target =
+  const documentRoot = isDocument(root) ? root : root.ownerDocument;
+  const html = documentRoot?.documentElement;
+  // Looked up on every use: htmx, React, Vue and friends replace the theme
+  // root, and a stale reference would theme a detached element.
+  const target = () =>
     root.querySelector<HTMLElement>('[data-theme-root]') ||
-    (root instanceof Document ? root.documentElement : root);
-  const apply = (theme: unknown, persist = true) => {
-    const value = normalizeTheme(
-      theme,
-      normalizeTheme(target.dataset.theme, 'light'),
-    );
-    target.dataset.theme = value;
+    (isDocument(root) ? root.documentElement : root);
+  let current: ThemeName = normalizeTheme(
+    themeOf(target()) ?? themeOf(html),
+    'light',
+  );
+  const sync = () => {
+    const element = target();
+    writeTheme(element, current, attribute);
+    // An early theme script may have themed <html>; keep it in step so the
+    // page outside the theme root never disagrees with it.
+    if (html && html !== element && themeOf(html)) {
+      writeTheme(html, current, attribute);
+    }
     root
       .querySelectorAll('[data-theme-toggle]')
       .forEach(button =>
-        button.setAttribute('aria-pressed', String(value === 'dark')),
+        button.setAttribute('aria-pressed', String(current === 'dark')),
       );
-    if (persist) {
-      storage?.setItem?.(storageKey, value);
-    }
-    return value;
+    return element;
   };
-  const saved = storage?.getItem?.(storageKey);
+  const apply = (theme: unknown, persist = true) => {
+    const previous = current;
+    current = normalizeTheme(theme, current);
+    const element = sync();
+    if (persist) {
+      writeStored(storage, storageKey, current);
+    }
+    if (current !== previous) {
+      element.dispatchEvent(
+        new CustomEvent(THEME_CHANGE_EVENT, {
+          bubbles: true,
+          detail: {theme: current},
+        }),
+      );
+    }
+    return current;
+  };
+  const saved = readStored(storage, storageKey);
   const system =
     followSystem && !saved
       ? globalThis.matchMedia?.('(prefers-color-scheme: dark)')
@@ -139,6 +255,8 @@ export function createThemeController(
   } else if (system) {
     applySystem();
     system.addEventListener('change', applySystem);
+  } else if (themeOf(target()) || themeOf(html)) {
+    sync();
   }
   const onClick = (event: Event) => {
     const button = eventElement(event)?.closest<HTMLElement>(
@@ -148,20 +266,42 @@ export function createThemeController(
       return;
     }
     system?.removeEventListener('change', applySystem);
-    apply(nextTheme(target.dataset.theme));
+    apply(nextTheme(current));
   };
   root.addEventListener('click', onClick);
+  // A swapped-in theme root or toggle picks up the current theme.
+  const observer =
+    typeof MutationObserver === 'function' && html
+      ? new MutationObserver(records => {
+          const added = records.some(record =>
+            [...record.addedNodes].some(
+              node =>
+                node instanceof Element &&
+                (node.matches('[data-theme-root], [data-theme-toggle]') ||
+                  node.querySelector('[data-theme-root], [data-theme-toggle]')),
+            ),
+          );
+          if (added) {
+            sync();
+          }
+        })
+      : null;
+  observer?.observe(isDocument(root) ? html! : root, {
+    childList: true,
+    subtree: true,
+  });
   return {
     apply,
     destroy: () => {
       root.removeEventListener('click', onClick);
       system?.removeEventListener('change', applySystem);
+      observer?.disconnect();
     },
   };
 }
 
 export function createDialogController(root: ReclaimRoot): ReclaimController {
-  const documentRoot = root instanceof Document ? root : root.ownerDocument;
+  const documentRoot = isDocument(root) ? root : root.ownerDocument;
   const openers = new WeakMap<HTMLElement, HTMLElement>();
   const focusable = (dialog: HTMLElement) =>
     [
@@ -171,7 +311,39 @@ export function createDialogController(root: ReclaimRoot): ReclaimController {
     ].filter(
       item => !item.hidden && item.getAttribute('aria-hidden') !== 'true',
     );
-  const focusFirst = (dialog: HTMLElement) => focusable(dialog)[0]?.focus();
+  // Land on what the person came to fill in: an `autofocus` element, else the
+  // first field in the body, else the first control. Native `showModal()`
+  // would otherwise focus the header's Close button.
+  const focusFirst = (dialog: HTMLElement) => {
+    const preferred =
+      dialog.querySelector<HTMLElement>('[autofocus]') ||
+      dialog.querySelector<HTMLElement>(
+        '.rc-dialog__body :is(input:not([type=hidden]), select, textarea):not(:disabled)',
+      ) ||
+      dialog.querySelector<HTMLElement>(
+        '.rc-dialog__body :is(button, a[href], [tabindex]:not([tabindex="-1"])):not(:disabled)',
+      );
+    (preferred ?? focusable(dialog)[0])?.focus();
+  };
+  // A server can render a dialog `open` but not modal. Upgrade those so they
+  // trap focus and block the page like one opened by a button.
+  const upgrade = (scope: ParentNode) => {
+    scope
+      .querySelectorAll<HTMLDialogElement>('dialog.rc-dialog[open]')
+      .forEach(dialog => {
+        let modal = true;
+        try {
+          modal = dialog.matches(':modal');
+        } catch {
+          return;
+        }
+        if (!modal && dialog.isConnected) {
+          dialog.close();
+          dialog.showModal();
+          queueMicrotask(() => focusFirst(dialog));
+        }
+      });
+  };
   const close = (dialog: HTMLElement | null) => {
     if (!dialog?.hasAttribute('open')) {
       return;
@@ -270,8 +442,26 @@ export function createDialogController(root: ReclaimRoot): ReclaimController {
     true,
   );
   root.addEventListener('click', onNativeBackdropClick);
+  upgrade(root);
+  const observer =
+    typeof MutationObserver === 'function'
+      ? new MutationObserver(records =>
+          records.forEach(record =>
+            record.addedNodes.forEach(node => {
+              if (node instanceof Element) {
+                upgrade(node.parentNode ?? node);
+              }
+            }),
+          ),
+        )
+      : null;
+  observer?.observe(isDocument(root) ? root.documentElement : root, {
+    childList: true,
+    subtree: true,
+  });
   return {
     destroy: () => {
+      observer?.disconnect();
       root.removeEventListener('click', onClick);
       root.removeEventListener('keydown', onKeydown as EventListener);
       documentRoot.removeEventListener(
@@ -291,7 +481,7 @@ export function createCopyController(
   const timers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
   let liveRegion: HTMLElement | null = null;
   const announce = (message: string) => {
-    const doc = root instanceof Document ? root : root.ownerDocument;
+    const doc = isDocument(root) ? root : root.ownerDocument;
     if (!liveRegion?.isConnected) {
       liveRegion = doc.createElement('div');
       liveRegion.className = 'rc-visually-hidden';
@@ -561,7 +751,7 @@ export function createComboboxController(root: ReclaimRoot): ReclaimController {
       setOpen(box, Boolean(list?.hidden));
       return;
     }
-    (root instanceof Document ? root : root.ownerDocument)
+    (isDocument(root) ? root : root.ownerDocument)
       .querySelectorAll<HTMLElement>('[data-combobox]')
       .forEach(item => {
         if (!target || !item.contains(target)) {
@@ -685,7 +875,7 @@ export function createGlowController(root: ReclaimRoot): ReclaimController {
   const timers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
   const targetFor = (event: Event) =>
     eventElement(event)?.closest<HTMLElement>(
-      '[data-glass], [data-tile], [data-chip], [data-seg], [data-segment], details.rc-expansion > summary, button',
+      '[data-glass], [data-tile], [data-chip], [data-seg], [data-segment], details.rc-expansion > summary, button, .rc-button',
     );
   const position = (event: PointerEvent, target?: HTMLElement | null) => {
     if (!target) {
@@ -767,7 +957,39 @@ export function createGuillocheController(
   root: ReclaimRoot,
   {host}: {host?: HTMLElement} = {},
 ): ReclaimController {
-  const documentRoot = root instanceof Document ? root : root.ownerDocument;
+  let current = buildGuilloche(root, host);
+  // Pages that swap their shell (htmx, client routers) take the host with
+  // them. Rebuild into the new one rather than leaving the rings detached.
+  const container = isDocument(root) ? root.documentElement : root;
+  const observer =
+    !host && typeof MutationObserver === 'function' && container
+      ? new MutationObserver(() => {
+          if (current.layer?.isConnected) {
+            return;
+          }
+          const next = root.querySelector(
+            '[data-reclaim-guilloche], .rc-app-shell, .rc-surface',
+          );
+          if (next || current.layer) {
+            current.destroy();
+            current = buildGuilloche(root);
+          }
+        })
+      : null;
+  observer?.observe(container, {childList: true, subtree: true});
+  return {
+    destroy() {
+      observer?.disconnect();
+      current.destroy();
+    },
+  };
+}
+
+function buildGuilloche(
+  root: ReclaimRoot,
+  host?: HTMLElement,
+): ReclaimController & {layer?: HTMLElement} {
+  const documentRoot = isDocument(root) ? root : root.ownerDocument;
   if (!documentRoot) {
     return {destroy() {}};
   }
@@ -778,6 +1000,10 @@ export function createGuillocheController(
   if (!target) {
     return {destroy() {}};
   }
+  // One set of rings per host, even if a second controller starts.
+  target
+    .querySelectorAll(':scope > svg[data-reclaim-guilloche-rings]')
+    .forEach(node => node.remove());
   const ownsHost = !target.matches?.('[data-reclaim-guilloche]');
   const layer = ownsHost ? documentRoot.createElement('div') : target;
   if (ownsHost) {
@@ -796,6 +1022,7 @@ export function createGuillocheController(
     !Number.isFinite(dashLength)
   ) {
     return {
+      layer,
       destroy() {
         if (ownsHost) {
           layer.remove();
@@ -804,6 +1031,7 @@ export function createGuillocheController(
     };
   }
   const svg = documentRoot.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('data-reclaim-guilloche-rings', '');
   svg.setAttribute(
     'viewBox',
     tokenString(documentRoot, '--rc-guilloche-view-box'),
@@ -847,22 +1075,54 @@ export function createGuillocheController(
   const reduceMotion = documentRoot.defaultView?.matchMedia?.(
     '(prefers-reduced-motion: reduce)',
   );
+  // The ink comes from the layer itself, so a nested theme root's color
+  // applies, and it is re-read whenever the theme changes.
+  const inkNow = () =>
+    documentRoot.defaultView
+      ?.getComputedStyle(layer)
+      .getPropertyValue('--rc-color-surface-guilloche')
+      .trim() || tokenString(documentRoot, '--rc-color-surface-guilloche');
+  const paintInk = () => {
+    const ink = inkNow();
+    layers.forEach(({path}) => path.setAttribute('stroke', ink));
+  };
   const paint = () => {
     frame = 0;
+    paintInk();
     if (reduceMotion?.matches) {
       return;
     }
     svg.style.transform = `rotate(${position * value('rotation-per-position')}deg)`;
-    const ink = tokenString(documentRoot, '--rc-color-surface-guilloche');
     layers.forEach(({path, drift}) => {
       const offset =
         (((position * value('dash-multiplier') * drift) % dashLength) +
           dashLength) %
         dashLength;
       path.style.strokeDashoffset = String(offset);
-      path.setAttribute('stroke', ink);
     });
   };
+  const repaintInk = () =>
+    documentRoot.defaultView?.requestAnimationFrame(paintInk);
+  const themeObserver =
+    typeof MutationObserver === 'function'
+      ? new MutationObserver(records => {
+          if (
+            records.some(
+              record =>
+                record.attributeName === 'data-theme' ||
+                record.target === documentRoot.documentElement,
+            )
+          ) {
+            repaintInk();
+          }
+        })
+      : null;
+  themeObserver?.observe(documentRoot.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme', 'class'],
+    subtree: true,
+  });
+  documentRoot.addEventListener(THEME_CHANGE_EVENT, repaintInk);
   const bump = (delta: number) => {
     if (reduceMotion?.matches) {
       return;
@@ -891,7 +1151,10 @@ export function createGuillocheController(
   reduceMotion?.addEventListener?.('change', onMotionChange);
   paint();
   return {
+    layer,
     destroy() {
+      themeObserver?.disconnect();
+      documentRoot.removeEventListener(THEME_CHANGE_EVENT, repaintInk);
       documentRoot.removeEventListener('wheel', onWheel);
       documentRoot.removeEventListener('scroll', onScroll, true);
       reduceMotion?.removeEventListener?.('change', onMotionChange);
@@ -909,7 +1172,7 @@ export function createGuillocheController(
 
 /** Delay skeletons by 300ms and keep a shown state visible for at least 500ms. */
 export function createLoadingController(root: ReclaimRoot): LoadingController {
-  const documentRoot = root instanceof Document ? root : root.ownerDocument;
+  const documentRoot = isDocument(root) ? root : root.ownerDocument;
   type LoadingRecord = {
     shownAt: number;
     showTimer: ReturnType<typeof setTimeout> | null;
@@ -973,26 +1236,69 @@ export function createLoadingController(root: ReclaimRoot): LoadingController {
   };
 }
 
-/** Enhance semantic HTML. Calling this is optional; all controls remain usable without JavaScript. */
+export interface ReclaimBehaviorOptions {
+  /** Theme controller options, or `false` to manage the theme yourself (next-themes, a server, …). */
+  theme?: ThemeControllerOptions | false;
+  copy?: CopyControllerOptions | false;
+  /** Guilloche options, or `false` for no rings. */
+  guilloche?: {host?: HTMLElement} | false;
+  dialog?: false;
+  segment?: false;
+  combobox?: false;
+  expansion?: false;
+  glow?: false;
+  loading?: false;
+}
+
+const started = new WeakMap<object, ReclaimController>();
+
+/**
+ * Enhance semantic HTML. Calling this is optional; all controls remain usable
+ * without JavaScript.
+ *
+ * Safe to call more than once: a second call on the same root returns the
+ * running behaviors unchanged. Every controller delegates from `root` and
+ * looks its targets up when it needs them, so content that htmx, a client
+ * router or a framework swaps in is enhanced without calling this again. To
+ * change options, `destroy()` the returned controller and call it again.
+ */
 export function initReclaimBehaviors(
   root: ReclaimRoot = document,
-  options: {
-    theme?: ThemeControllerOptions;
-    copy?: CopyControllerOptions;
-  } = {},
+  options: ReclaimBehaviorOptions = {},
 ): ReclaimController {
-  const controllers = [
-    createThemeController(root, options.theme),
-    createDialogController(root),
-    createCopyController(root, options.copy),
-    createSegmentController(root),
-    createComboboxController(root),
-    createExpansionController(root),
-    createGlowController(root),
-    createGuillocheController(root),
-    createLoadingController(root),
-  ];
-  return {
-    destroy: () => controllers.forEach(controller => controller.destroy()),
+  const running = started.get(root);
+  if (running) {
+    return running;
+  }
+  const controllers: ReclaimController[] = [];
+  const add = (enabled: unknown, create: () => ReclaimController) => {
+    if (enabled !== false) {
+      controllers.push(create());
+    }
   };
+  add(options.theme, () =>
+    createThemeController(root, options.theme || undefined),
+  );
+  add(options.dialog, () => createDialogController(root));
+  add(options.copy, () =>
+    createCopyController(root, options.copy || undefined),
+  );
+  add(options.segment, () => createSegmentController(root));
+  add(options.combobox, () => createComboboxController(root));
+  add(options.expansion, () => createExpansionController(root));
+  add(options.glow, () => createGlowController(root));
+  add(options.guilloche, () =>
+    createGuillocheController(root, options.guilloche || undefined),
+  );
+  add(options.loading, () => createLoadingController(root));
+  const controller: ReclaimController = {
+    destroy: () => {
+      if (started.get(root) === controller) {
+        started.delete(root);
+      }
+      controllers.forEach(item => item.destroy());
+    },
+  };
+  started.set(root, controller);
+  return controller;
 }

@@ -1,3 +1,5 @@
+import {ElementBase} from './base.js';
+
 export type LocalAssetState =
   'idle' | 'preparing' | 'ready' | 'warning' | 'error';
 
@@ -159,7 +161,7 @@ export async function validateLocalAsset(
 }
 
 /** Enhances a native file input with local preparation and result states. */
-export class ReclaimLocalAssetField extends HTMLElement {
+export class ReclaimLocalAssetField extends ElementBase {
   #abort: AbortController | null = null;
   #changeListener = () => void this.#select(this.input?.files?.[0]);
   #managedUrl: string | null = null;

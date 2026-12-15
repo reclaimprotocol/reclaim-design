@@ -1,0 +1,8 @@
+{
+  "name": "reclaim-design-consumer-node",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node ssr.mjs"
+  }
+}

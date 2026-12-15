@@ -78,6 +78,74 @@ export function icon(name: ReclaimIconName, label?: string): string {
   );
 }
 
+export interface ReclaimIconParts {
+  /** The `viewBox` attribute value. */
+  viewBox: string;
+  /** The SVG's inner markup (paths, circles, …), trusted package content. */
+  body: string;
+  /** Presentation attributes to put on the `<svg>` element. */
+  attributes: Readonly<Record<string, string>>;
+}
+
+/**
+ * An icon split into its parts, for renderers that build the `<svg>` element
+ * themselves: JSX (React, Kita, Solid), Vue, Svelte or `document.createElementNS`.
+ * Put `attributes` and `viewBox` on the `<svg>` and `body` inside it; the
+ * button and navigation styles expect the `<svg>` as a direct child.
+ */
+export function iconParts(name: ReclaimIconName): ReclaimIconParts {
+  const value = icons[name];
+  if (!value) {
+    throw new TypeError(`Unknown Reclaim icon: ${name}`);
+  }
+  const open = value.slice(0, value.indexOf('>'));
+  const attributes: Record<string, string> = {};
+  for (const [, key, attribute] of open.matchAll(/([\w-]+)="([^"]*)"/g)) {
+    attributes[key] = attribute;
+  }
+  const {viewBox, ...rest} = attributes;
+  return {
+    viewBox,
+    body: value.slice(value.indexOf('>') + 1, value.lastIndexOf('</svg>')),
+    attributes: Object.freeze(rest),
+  };
+}
+
+export interface IconSvgOptions {
+  /** An accessible name. Without one the icon is decorative (`aria-hidden`). */
+  label?: string;
+  /** Classes for the `<svg>`, escaped for you. */
+  class?: string;
+  /** Sets width and height, in px or any CSS length. */
+  size?: number | string;
+}
+
+/** An icon as an HTML string, for templates, htmx partials and `innerHTML`. */
+export function iconSvg(
+  name: ReclaimIconName,
+  {label, class: className, size}: IconSvgOptions = {},
+): string {
+  const {viewBox, body, attributes} = iconParts(name);
+  const merged: Record<string, string> = {viewBox, ...attributes};
+  if (label) {
+    delete merged['aria-hidden'];
+    merged.role = 'img';
+    merged['aria-label'] = label;
+  }
+  if (className) {
+    merged.class = className;
+  }
+  if (size !== undefined) {
+    const length = typeof size === 'number' ? `${size}px` : size;
+    merged.width = length;
+    merged.height = length;
+  }
+  const attributeText = Object.entries(merged)
+    .map(([key, value]) => `${key}="${escapeHtml(value)}"`)
+    .join(' ');
+  return `<svg ${attributeText}>${body}</svg>`;
+}
+
 function escapeHtml(value: string): string {
   return String(value)
     .replaceAll('&', '&amp;')
